@@ -4,7 +4,7 @@
    Criado e desenvolvido por VALLEN TECNOLOGIA */
 
 const COMP_SITE="https://fitness.vallentecnologia.com.br/ver.html#";
-const COMP_PARTES=[["peso","Peso"],["medidas","Cintura"],["bio","Bioimpedância"],["exames","Exames"],["treinos","Treinos"]];
+const COMP_PARTES=[["peso","Peso"],["medidas","Cintura"],["bio","Bioimpedância"],["exames","Exames"],["sinais","Pressão e glicemia"],["treinos","Treinos"]];
 let COMP={lista:null,erro:"",novo:null,para:"",partes:["peso","medidas","bio"],dias:30};
 const compLink=t=>COMP_SITE+t;
 function compV(){if(!window.SB)return`<div class="c"><p class="m">Entre na sua conta para compartilhar.</p></div>`;if(COMP.lista===null&&!COMP.erro)setTimeout(compCarregar,0);
@@ -16,8 +16,8 @@ const nm=p=>p.map(k=>(COMP_PARTES.find(x=>x[0]==k)||[0,k])[1]).join(", ");return
 async function compCarregar(){try{const r=await SB.from("meucorpo_compartilhamentos").select("token,para,partes,ate,criado,acessos,ultimo_acesso").order("criado",{ascending:false});if(r.error)throw r.error;COMP.lista=r.data||[];COMP.erro=""}catch(e){COMP.erro="Sem internet para carregar os links."}const el=document.getElementById("compl");if(el)el.innerHTML=compLista()}
 function compToken(){const b=new Uint8Array(24);crypto.getRandomValues(b);return btoa(String.fromCharCode(...b)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
 async function compCriar(){if(!COMP.partes.length){toast("Marque pelo menos uma parte.");return}const para=(document.getElementById("compPara").value||"").replace(/[<>]/g,"").trim().slice(0,80),ate=new Date(Date.now()+COMP.dias*864e5).toISOString(),token=compToken();
-try{const r=await SB.from("meucorpo_compartilhamentos").insert({token,para:para||null,partes:COMP.partes,ate});if(r.error)throw r.error;COMP.novo=token;COMP.lista=null;draw(1);compEnviar(token)}catch(e){toast("Não consegui criar o link. Confira a internet.")}}
-async function compEnviar(t){const u=compLink(t),txt="Acompanhamento do Vallen Fitness (só leitura): "+u;try{if(navigator.share){await navigator.share({text:txt});return}}catch(e){if(e&&e.name=="AbortError")return}compCopiar(t)}
+try{const r=await SB.from("meucorpo_compartilhamentos").insert({token,para:para||null,partes:COMP.partes,ate});if(r.error)throw r.error;COMP.novo=token;COMP.lista=null;draw(1);compEnviar(token)}catch(e){toast(e&&e.code=="42501"?"Este recurso faz parte do plano Completo.":"Não consegui criar o link. Confira a internet.")}}
+function compEnviar(t){return enviarTexto("Acompanhamento do Vallen Fitness (só leitura): "+compLink(t),compLink(t))}
 async function compCopiar(t){try{await navigator.clipboard.writeText(compLink(t));toast("Link copiado")}catch(e){toast("Não consegui copiar.")}}
 async function compApagar(t){try{const r=await SB.from("meucorpo_compartilhamentos").delete().eq("token",t);if(r.error)throw r.error;if(COMP.novo==t)COMP.novo=null;COMP.lista=null;draw(1);toast("Link cancelado: não abre mais")}catch(e){toast("Não consegui cancelar. Confira a internet.")}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-mccompp],[data-mccompd],[data-mccompnovo],[data-mccompenv],[data-mccompcop],[data-mccompdel]");if(!t)return;const D=t.dataset;

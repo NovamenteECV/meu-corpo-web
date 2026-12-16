@@ -7,8 +7,8 @@
 const PLANO_URL = "https://central.vallentecnologia.com.br/api/fitness/plano";
 const PLANO_NOMES = ["Sem plano", "Básico", "Intermediário", "Completo"];
 /* nível mínimo de cada tela (o que não está aqui é do Básico): "aba", "mais.<sub>", "diario.<dsub>", "evo.<esub>" */
-const PLANO_REQ = { treino: 2, "diario.cardapio": 2, "diario.compras": 2, "diario.plano": 2, "evo.conq": 2, "mais.plano": 2, "mais.ciclo": 2, "mais.resumo": 2,
-  "evo.medidas": 3, "evo.corpo": 3, "evo.relogio": 3, "evo.fotos": 3, "mais.saude": 3, "mais.lemb": 3, "mais.ci": 3, "mais.exames": 3, "mais.med": 3, "mais.rel": 3, "mais.comp": 3, "mais.ia": 3 };
+const PLANO_REQ = { treino: 2, "diario.cardapio": 2, "diario.compras": 2, "diario.receitas": 2, "diario.plano": 2, "evo.conq": 2, "mais.plano": 2, "mais.ciclo": 2, "mais.resumo": 2, "mais.amigos": 2, "mais.retro": 2,
+  "evo.medidas": 3, "evo.corpo": 3, "evo.relogio": 3, "evo.fotos": 3, "mais.saude": 3, "mais.lemb": 3, "mais.ci": 3, "mais.exames": 3, "mais.sinais": 3, "mais.med": 3, "mais.rel": 3, "mais.comp": 3, "mais.ia": 3 };
 const PLANO_LIVRE = { "mais.backup": 1, "mais.assinatura": 1 };   // abrem mesmo sem plano
 let PLANO = null, PLANO_UID = null, PLANO_BUSY = false, PLANO_ULT = 0;
 const planoHoje = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10) };
@@ -32,17 +32,17 @@ function planoResumo() {
   if (!PLANO) return "Planos e assinatura";
   const n = planoNivel(), o = PLANO.origem;
   if (!n) return "Sem plano · toque para assinar";
-  return PLANO_NOMES[n] + (o == "teste" ? " (teste grátis)" : o == "cortesia" ? " (cortesia)" : "") + (PLANO.ate ? " · até " + fd(PLANO.ate) : "");
+  return PLANO_NOMES[n] + (o == "teste" ? " (teste grátis)" : o == "cortesia" ? " (cortesia)" : o == "familia" ? " (plano família)" : "") + (PLANO.ate ? " · até " + fd(PLANO.ate) : "");
 }
 function planoLista(min) {
   const todos = (PLANO && PLANO.planos || []).filter(p => p.nivel >= (min || 1));
   // um cartão por nível (o mensal); o anual, se houver, vira o segundo botão do mesmo cartão
-  const ps = todos.filter(p => p.periodo !== "anual");
+  const ps = todos.filter(p => p.periodo !== "anual").sort((a, b) => (a.pessoas || 1) - (b.pessoas || 1) || a.nivel - b.nivel);
   if (!ps.length) return `<p class="m">Os planos estão na Vallen Central: <a href="https://central.vallentecnologia.com.br/produtos/fitness" target="_blank" rel="noopener">central.vallentecnologia.com.br</a></p>`;
-  return ps.map(p => { const a = todos.find(x => x.periodo === "anual" && x.nivel === p.nivel);
-    return `<div class="c"${p.destaque ? ' style="border:2px solid var(--ac,#0d9488)"' : ""}><div class="r sp"><b>${esc(p.nivel_nome || p.nome)}</b><b>${esc(p.preco)}<small>${esc(p.sufixo)}</small></b></div><p class="m" style="margin:6px 0 10px">${esc(p.descricao || "")}</p>`
-    + `<a class="p wide" href="${esc(p.url)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">${planoNivel() == p.nivel ? "Renovar" : "Assinar"} (mensal)</a>`
-    + (a ? `<a class="wide ghost" href="${esc(a.url)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-top:8px">Anual: ${esc(a.preco)} · 2 meses grátis</a>` : "") + `</div>` }).join("");
+  return ps.map(p => { const fam = p.pessoas > 1, a = !fam && todos.find(x => x.periodo === "anual" && x.nivel === p.nivel), meu = planoNivel() == p.nivel && PLANO.origem == "plano" && (p.pessoas || 1) == (PLANO.pessoas || 1);
+    return `<div class="c"${p.destaque ? ' style="border:2px solid var(--ac,#0d9488)"' : ""}><div class="r sp"><b>${esc(p.nivel_nome || p.nome)}</b><b style="flex:0 0 auto;white-space:nowrap">${esc(p.preco)}<small style="display:inline">${esc(p.sufixo)}</small></b></div><p class="m" style="margin:6px 0 10px">${esc(p.descricao || "")}</p>`
+    + `<a class="btl p" href="${esc(p.url)}" target="_blank" rel="noopener">${meu ? "Renovar" : "Assinar"} (mensal)</a>`
+    + (a ? `<a class="btl" href="${esc(a.url)}" target="_blank" rel="noopener">Anual: ${esc(a.preco)} · 2 meses grátis</a>` : "") + `</div>` }).join("");
 }
 const planoEmail = () => PLANO && PLANO.email ? `<p class="m">Na Vallen Central, use o mesmo e-mail do app: <b>${esc(PLANO.email)}</b>. Depois de pagar, volte aqui e toque em <b>Conferir agora</b>.</p>` : "";
 const planoBotoes = () => `<div class="r" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="p" data-plano-conferir="1">Conferir agora</button><button class="ghost" data-plano-backup="1">Meus dados e conta</button></div>`;
@@ -51,7 +51,7 @@ function planoV() {
   const n = planoNivel();
   return `<div class="c"><small>Seu plano</small><div style="font-size:22px;font-weight:800;margin:2px 0">${PLANO_NOMES[n]}</div><p class="m">${PLANO ? esc(planoResumo()) : "Ainda não consegui falar com a Vallen Central. Conecte à internet e toque em Conferir agora."}</p>${planoBotoes()}</div>`
     + planoEmail() + planoLista(1)
-    + `<p class="m">Básico: início, diário do dia e peso. Intermediário: mais treino, plano alimentar, cardápio, compras e conquistas. Completo: tudo, com medidas, composição, fotos, relógio, lembretes, check-in, exames, medicação, relatórios, compartilhar com o profissional e IA.</p>`;
+    + `<p class="m">Básico: início, diário do dia e peso. Intermediário: mais treino, plano alimentar, cardápio, compras, conquistas, receitas, corrida com GPS, desafios com amigos e retrospectiva. Completo: tudo, com medidas, composição, fotos, relógio, lembretes, check-in, exames, pressão e glicemia, medicação, relatórios, compartilhar com o profissional, Meus alunos e IA.</p>`;
 }
 /* chamado pelo draw(): devolve a tela de bloqueio ou "" */
 function planoBloqueio() {
@@ -71,11 +71,12 @@ async function planoConferir(forcar) {
     const s = await MC_SESSAO();
     if (!s) return;
     if (s.uid !== PLANO_UID) { PLANO_UID = s.uid; try { PLANO = JSON.parse(localStorage.getItem("mc_plano_" + s.uid) || "null") } catch (e) { PLANO = null } }
-    const r = await fetch(PLANO_URL, { headers: { Authorization: "Bearer " + s.t, Accept: "application/json" }, cache: "no-store" });
+    const r = await fetch(PLANO_URL + "?familia=1", { headers: { Authorization: "Bearer " + s.t, Accept: "application/json" }, cache: "no-store" });
     if (!r.ok) { if (forcar) toast(r.status == 401 ? "Entre de novo na sua conta." : "A Vallen Central não respondeu agora."); return }
     const j = await r.json(), antes = planoNivel();
     PLANO = Object.assign(j, { em: Date.now() }); PLANO_ULT = Date.now();
     try { localStorage.setItem("mc_plano_" + s.uid, JSON.stringify(PLANO)) } catch (e) {}
+    if (planoNivel() > 0 && window.MC_REENVIAR) MC_REENVIAR();   // renovou: manda o que ficou só no aparelho
     if (forcar) toast("Plano: " + PLANO_NOMES[planoNivel()]);
     if (forcar || antes !== planoNivel() || (tab == "mais" && sub == "assinatura")) draw(1);
   } catch (e) { if (forcar) toast("Sem internet. Tente de novo.") }

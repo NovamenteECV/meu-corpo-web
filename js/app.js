@@ -86,7 +86,9 @@ if(t.id=="rdl"){const html=`<!DOCTYPE html><html lang="pt-BR"><head><meta charse
 if(t.id=="im"){try{S=JSON.parse($("#bk").value);norm();sv();draw()}catch(x){alert("Texto inválido.")}return}
 if(t.id=="ex"){(window.claude?claude.use("downloads"):Promise.reject()).then(d=>{if(d)d.save({filename:"meu-corpo-backup.json",data:JSON.stringify(S)}).catch(()=>{});else alert("Copie o texto da caixa abaixo.")}).catch(()=>alert("Copie o texto da caixa abaixo."));return}});
 /* Relatório fora do Claude: compartilha o arquivo (celular) ou baixa (navegador). */
-async function baixar(nome,txt,tipo){try{const f=new File([txt],nome,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Relatório Vallen Fitness"});return}}catch(e){if(e&&e.name=="AbortError")return}try{const u=URL.createObjectURL(new Blob([txt],{type:tipo})),a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Relatório baixado")}catch(e){toast("Não consegui baixar o relatório neste aparelho.")}}
+/* arquivo para a pessoa: no APK, a janela de compartilhar do Android (o WebView não baixa sozinho); no site, compartilhar ou baixar */
+async function baixar(nome,txt,tipo){const PA=NATIVE&&Capacitor.Plugins&&Capacitor.Plugins.Arquivo;if(PA&&(!Capacitor.isPluginAvailable||Capacitor.isPluginAvailable("Arquivo"))){try{const b64=await new Promise((ok,er)=>{const l=new FileReader();l.onload=()=>ok(String(l.result).split(",")[1]);l.onerror=er;l.readAsDataURL(new Blob([txt],{type:tipo}))});await PA.enviar({nome,tipo,dados:b64});return}catch(e){toast("Não consegui preparar o arquivo.");return}}
+try{const f=new File([txt],nome,{type:tipo});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Vallen Fitness"});return}}catch(e){if(e&&e.name=="AbortError")return}try{const u=URL.createObjectURL(new Blob([txt],{type:tipo})),a=document.createElement("a");a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast("Arquivo baixado")}catch(e){toast("Não consegui baixar neste aparelho.")}}
 /* Versão mínima: o site publica versao.json. Se este app for mais antigo, bloqueia e pede para atualizar. */
 const VURL="https://fitness.vallentecnologia.com.br/versao.json";let VCHK=0;
 /* Versão mínima e aviso: versao.json do site + meucorpo_config do Supabase (editado pela Gestão, lido por window.MC_CFG do nuvem.js). Vale o maior "min". */
@@ -100,5 +102,5 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersa
 document.addEventListener("toggle",e=>{if(e.target.id=="pdet")PDO=e.target.open},true);
 try{if(/saude/i.test(location.hash+location.search)){tab="mais";sub="saude"}}catch(e){}
 window.alert=m=>toast(String(m));
-checaVersao();draw();if(NATIVE){nload().then(()=>{window.NLOADED=1;hkSync(0)});try{CP("App").addListener("appStateChange",s=>{if(s.isActive)hkSync(0)})}catch(e){}}else sinc();
+checaVersao();draw();gpVolta();if(NATIVE){nload().then(()=>{window.NLOADED=1;hkSync(0)});try{CP("App").addListener("appStateChange",s=>{if(s.isActive)hkSync(0)})}catch(e){}}else sinc();
 

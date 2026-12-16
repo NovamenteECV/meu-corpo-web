@@ -21,6 +21,7 @@
   });
   window.SB = sb;
 
+  let recusado = 0;   // última vez que o banco recusou gravar por falta de plano (confere com a Central no máximo a cada 10 min)
   let user = null, ready = false, cbusy = false, cdirty = false, ctimer = null;
   let mudancas = 0;   // conta os push(): a marca mc_dirty só sai quando nada mudou durante o envio
   const FLAG = id => "mc_sync_" + id;
@@ -52,7 +53,9 @@
       const n0 = mudancas;
       const { error } = await sb.from(T).upsert({ user_id: user.id, data: S, t, updated_at: new Date().toISOString() });
       if (error && error.code === "23503") { cbusy = false; contaSumiu(); return }   // a conta foi excluída no servidor
-      if (error) setSy("erro na nuvem: " + error.message);
+      // 42501 = a regra do banco recusou: sem plano ativo. Nada se perde: fica no aparelho e vai quando o plano voltar.
+      if (error && error.code === "42501") { setSy("plano inativo: salvo só no aparelho"); try { if (planoNivel() > 0 && Date.now() - recusado > 6e5) { recusado = Date.now(); PLANO_ULT = 0; planoConferir(false) } } catch (e) {} }
+      else if (error) setSy("erro na nuvem: " + error.message);
       else { setSync(t); localStorage.setItem(FLAG(user.id), "1"); if (mudancas === n0) localStorage.removeItem("mc_dirty_" + user.id); try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} setSy("salvo na nuvem ✅") }
     } catch (e) { setSy("sem internet: salvo no aparelho") }
     cbusy = false;
@@ -787,6 +790,7 @@
   window.MC_AVISOS = async () => { if (!user) return []; const r = await sb.from("meucorpo_avisos").select("id,tipo,titulo,texto,ate,user_id").order("de", { ascending: false }).limit(5); return (r.data || []).sort((a, b) => (b.user_id ? 1 : 0) - (a.user_id ? 1 : 0)) };
   /* token de login para a Vallen Central conferir o plano (js/plano.js); só o token, nunca a senha */
   window.MC_SESSAO = async () => { const s = user && (await sb.auth.getSession()).data.session; return s ? { t: s.access_token, uid: user.id } : null };
+  window.MC_REENVIAR = () => { if (user && ready && localStorage.getItem("mc_dirty_" + user.id) === "1") cpush() };
   window.MC_CFG = () => fetch(SB_URL + "/rest/v1/meucorpo_config?id=eq.1&select=*", { headers: { apikey: SB_KEY }, cache: "no-store" })
     .then(r => r.ok ? r.json() : []).then(a => a[0] || null).catch(() => null);
   try { VCHK = 0; checaVersao() } catch (e) {}
