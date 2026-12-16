@@ -43,10 +43,11 @@ async function shrink(f,max,q){const bm=await createImageBitmap(f),sc=Math.min(1
 async function upPh(id,f){if(NATIVE){try{S.tr.ph=S.tr.ph||{};S.tr.ph[id]=await shrink(f,520,.72);sv();draw(1);if(SH&&SH.k=="ex")renderSheet();toast("📷 Foto salva")}catch(e){toast("Não consegui salvar a foto.")}return}toast("Enviando foto…");try{const A=await claude.use("assets");if(!A){toast("Fotos indisponíveis neste aparelho.");return}let blob=f;try{const bm=await createImageBitmap(f),sc=Math.min(1,700/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*sc);cv.height=Math.round(bm.height*sc);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);blob=await new Promise(r=>cv.toBlob(b=>r(b||f),"image/jpeg",.82))}catch(e){}const x=await A.upload(blob);S.tr.ph=S.tr.ph||{};S.tr.ph[id]=x.id;sv();draw(1);toast("📷 Foto salva")}catch(e){toast("Não consegui salvar a foto.")}}
 // ---------- APP INSTALADO (iPhone) ----------
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+window.NATIVE=NATIVE; // const não vira propriedade da janela, e o nuvem.js lê window.NATIVE
 const CP=n=>NATIVE&&window.Capacitor.Plugins?window.Capacitor.Plugins[n]:null;
 if(NATIVE){window.NATIVE_SAVE=nsave;window.NATIVE_PHOTO=async f=>{try{S.fotos=S.fotos||[];S.fotos.push({d:td(),id:await shrink(f,800,.75),p:$("#fpo").value});sv();draw(1)}catch(e){toast("Não consegui salvar a foto.")}}}
 async function nsave(){try{await CP("Preferences").set({key:KEY,value:JSON.stringify(S)});sy="salvo no aparelho ✅"}catch(e){sy="erro ao salvar no aparelho"}try{atualizarWidget()}catch(e){}}
-async function nload(){try{const r=await CP("Preferences").get({key:KEY});if(r&&r.value){const x=JSON.parse(r.value);if((x._t||0)>=(S._t||0)){S=x;norm();try{localStorage.setItem(KEY,r.value)}catch(e){}}}sy="salvo no iPhone ✅"}catch(e){sy="iPhone"}draw(1)}
+async function nload(){try{const r=await CP("Preferences").get({key:KEY});if(r&&r.value){const x=JSON.parse(r.value);if((x._t||0)>=(S._t||0)){S=x;norm();try{localStorage.setItem(KEY,r.value)}catch(e){}}}sy="salvo no aparelho ✅"}catch(e){sy="no aparelho"}draw(1)}
 const isoDay=d=>{const x=new Date(d+"T00:00:00");return x.toISOString()};
 async function hkSync(manual){const H=CP("Health");if(!H){if(manual)toast("Saúde indisponível.");return}try{const av=await H.isAvailable();if(!av.available){if(manual)toast("O Saúde não está disponível neste aparelho.");return}
 await H.requestAuthorization({read:HKPERM});
