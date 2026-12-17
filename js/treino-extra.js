@@ -29,7 +29,7 @@ const VIDOK=/^https:\/\/([\w-]+\.)*(youtube\.com|youtu\.be|instagram\.com|vimeo\
 function exComo(e){const v=(S.tr.vd||{})[e[0]],P=e[6].split(/(?<=[.;]) +/).filter(Boolean);
 return`${P.length>1?`<ol class="passos">${P.map(p=>`<li>${cap(p.replace(/;$/,"."))}</li>`).join("")}</ol>`:`<p class="m">${e[6]}</p>`}${v&&VIDOK.test(v)?`<a class="btl p" href="${esc(v)}" target="_blank" rel="noopener noreferrer">${I("play",16)} Abrir meu vídeo</a>`:""}<a class="btl" href="https://www.youtube.com/results?search_query=${encodeURIComponent("como fazer "+e[1]+" execução correta")}" target="_blank" rel="noopener noreferrer">${I("play",16)} Procurar vídeos no YouTube</a><div class="r" style="margin-top:8px"><input data-xvid="${e[0]}" inputmode="url" placeholder="Guardar o link de um vídeo" value="${esc(v||"")}" aria-label="Link de um vídeo deste exercício"></div>`}
 const exPill=e=>`<span class="pill" style="background:${GCOL[GR[e[2]]]||"#64748b"}">${GR[e[2]]}</span>`;
-SHX.demo=id=>{const e=EXF(id);if(!e)return"";const m=e[7]&&e[7].meu,b=best(id),l=lastOf(id),pr=S.tr.cfg?presc(e,fase(),0):null;
+SHX.demo=id=>{const e=EXF(id);if(!e)return"";const m=e[7]&&e[7].meu,b=best(id),l=lastOf(id),pr=S.tr.cfg&&!isPF()?presc(e,fase(),0):null;
 return`${exMidia(e)}<h2 style="font-size:22px;margin:14px 0 8px;padding-right:${exMidia(e)?0:44}px">${e[1]}</h2><p style="margin:0 0 10px">${exPill(e)} ${m?`<span class="pill" style="background:#0ea5e9">criado por você</span>`:""}</p>${pr?`<p class="m" style="margin:0 0 8px">${pr.s} séries de ${pr.lo} a ${pr.hi}${pr.u} · descanso de ${fmtT(pr.rest)}</p>`:""}${exComo(e)}${l?`<p class="m" style="margin:12px 0 0">Última vez em ${fd(l.d)}${b?` · melhor marca ${f1(b,1)} kg em 1 repetição (estimado)`:""}.</p>`:""}
 ${m?`<div class="r" style="margin-top:14px"><button data-mexed="${id}">Editar</button><button data-mexdel="${id}" style="color:var(--wa)">Apagar</button></div><label class="btl" style="cursor:pointer">${I("cam",16)} Foto do exercício<input type="file" accept="image/*" data-xph="${id}" hidden></label>`:""}`};
 
@@ -59,7 +59,7 @@ const biGrupo=(c,i)=>{let a=i,b=i;while(a>0&&c.ex[a-1].bi)a--;while(b<c.ex.lengt
 const BINOME={2:"Bi-set",3:"Tri-set"},biRot=g=>BINOME[g.length]||"Série gigante";
 /* depois de marcar a série j do exercício i: o próximo do grupo que ainda não fez a série j, ou -1 */
 function biProximo(c,i,j){const g=biGrupo(c,i);if(!g)return-1;const k=g.indexOf(i);for(let n=1;n<g.length;n++){const p=g[(k+n)%g.length],s=c.ex[p].sets[j];if(s&&!s.done)return p}return-1}
-const biDescanso=(c,i)=>Math.max(...(biGrupo(c,i)||[i]).map(k=>presc(EXF(c.ex[k].id),fase(),c.leve).rest));
+const biDescanso=(c,i)=>Math.max(...(biGrupo(c,i)||[i]).map(k=>presc(exDe(c.ex[k]),fase(),c.leve).rest));
 function biTroca(i){const c=S.tr.cur,x=c.ex[i];if(i>=c.ex.length-1)return;x.bi=x.bi?0:1;const B=S.tr.bi=S.tr.bi||{},L=(B[c.key]||[]).filter(k=>k!=x.sk);if(x.bi)L.push(x.sk);if(L.length)B[c.key]=L;else delete B[c.key];sv();draw(1);renderSheet();toast(x.bi?`🔗 ${biRot(biGrupo(c,i))}: faça um logo depois do outro`:"Bi-set desfeito")}
 const biAplica=(key,ex)=>{const L=(S.tr.bi||{})[key]||[];ex.forEach((x,i)=>{if(i<ex.length-1&&L.includes(x.sk))x.bi=1});return ex};
 

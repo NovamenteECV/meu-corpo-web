@@ -72,7 +72,7 @@ function best(id){let b=null;S.tr.ses.forEach(s=>s.ex.forEach(x=>{if(x.id==id)x.
 function sug0(e,pr,f){const l=lastOf(e[0]),i=inc(e),st=i||1,rnd=x=>Math.round(x/st)*st;if(!l)return{kg:null,txt:i?"Primeira vez: escolha uma carga que deixe ~3 repetições sobrando.":"Primeira vez: faça com boa técnica e anote as repetições."};const kg=Math.max(0,...l.sets.map(s=>s.kg||0)),top=l.sets.every(s=>(s.r||0)>=pr.hi),low=l.sets.some(s=>(s.r||0)<pr.lo);
 if(f.dl&&kg)return{kg:rnd(kg*.9),txt:`Deload: use ${f1(rnd(kg*.9),1)} kg.`};if(top&&i&&kg)return{kg:kg+i,txt:`Você bateu ${pr.hi}${pr.u} em todas as séries: suba para ${f1(kg+i,1)} kg.`};if(top)return{kg:kg||null,txt:"Bateu o topo da faixa: faça 1–2 repetições a mais ou uma variação mais difícil."};if(low&&kg)return{kg,txt:"Na última vez ficou abaixo da faixa: mantenha a carga e busque mais repetições."};return{kg:kg||null,txt:kg?`Mantenha ${f1(kg,1)} kg e tente +1 repetição por série.`:"Tente +1 repetição por série."}}
 function nextKey0(){const sp=SPL[S.tr.cfg.dias.length]||SPL[3],ls=S.tr.ses.length?S.tr.ses[S.tr.ses.length-1].key:null,i=sp.indexOf(ls);return sp[(i+1)%sp.length]}
-function mkEx(e,sk,f,leve){const pr=presc(e,f,leve),sg=sug(e,pr,f);return{id:e[0],sk,sets:[...Array(pr.s)].map(()=>({kg:sg.kg,r:null,rir:null,done:0}))}}
+function mkEx(e,sk,f,leve){const pr=presc(e,f,leve),sg=sug(e,pr,f);return{id:e[0],sk,sets:[...Array(pr.s)].map(()=>({kg:sg.kg,r:null,rir:null,done:0})),...(e[7]&&e[7].prof?{pr:e[7]}:{})}}
 function startT(key){const f=fase();S.tr.cur={d:td(),key,t0:Date.now(),leve:LEVE,ex:biAplica(key,sess(key).map(x=>mkEx(x.e,x.sk,f,LEVE)))};S.tr.last=null;sv();tv="hoje";draw()}
 const elap=()=>S.tr.cur?Math.floor((Date.now()-S.tr.cur.t0)/60000)+" min":"";
 function beep(){try{if(!AC)return;[0,.3,.6].forEach(t=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.25,AC.currentTime+t);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+.18)})}catch(e){}}
@@ -93,7 +93,7 @@ if(D.tv){tv=D.tv;TD=null;draw();return 1}
 if(D.tx!=null){if(!RT)return 1;const v=+D.tx;if(!v)RT.end=Date.now();else{RT.end+=v*1e3;RT.tot=Math.max(RT.tot,Math.ceil((RT.end-Date.now())/1e3))}tick();return 1}
 if(D.tlev){LEVE=LEVE?0:1;draw(1);return 1}
 if(D.tstart){startT(D.tstart);return 1}
-if(D.tdone){const[i,j]=D.tdone.split(":").map(Number),c=S.tr.cur,x=c.ex[i],s=x.sets[j],e=EXF(x.id),pr=presc(e,fase(),c.leve);s.done=s.done?0:1;if(s.done){if(s.r==null)s.r=pr.lo;const bi=biProximo(c,i,j),last=c.ex.every(y=>y.sets.every(z=>z.done));if(bi>=0){RT=null;tick();if(SH&&SH.k=="ex")SH.i=bi;toast(`🔗 Agora: ${EXF(c.ex[bi].id)[1]}, série ${j+1}`)}else if(!last)rest(biGrupo(c,i)?biDescanso(c,i):pr.rest)}sv();draw(1);return 1}
+if(D.tdone){const[i,j]=D.tdone.split(":").map(Number),c=S.tr.cur,x=c.ex[i],s=x.sets[j],e=exDe(x),pr=presc(e,fase(),c.leve);s.done=s.done?0:1;if(s.done){if(s.r==null)s.r=pr.lo;const bi=biProximo(c,i,j),last=c.ex.every(y=>y.sets.every(z=>z.done));if(bi>=0){RT=null;tick();if(SH&&SH.k=="ex")SH.i=bi;toast(`🔗 Agora: ${EXF(c.ex[bi].id)[1]}, série ${j+1}`)}else if(!last)rest(biGrupo(c,i)?biDescanso(c,i):pr.rest)}sv();draw(1);return 1}
 if(D.tadd!=null){const x=S.tr.cur.ex[+D.tadd],l=x.sets[x.sets.length-1];x.sets.push({kg:l?l.kg:null,r:null,rir:null,done:0});sv();draw(1);return 1}
 if(D.tsw!=null){const c=S.tr.cur,i=+D.tsw,n=cycleSw(c.ex[i].sk);if(n){if(c.ex[i].sets.some(s=>s.done)&&!confirm("Trocar o exercício apaga as séries já marcadas dele. Continuar?"))return 1;c.ex[i]=mkEx(n,c.ex[i].sk,fase(),c.leve)}else alert("Sem alternativa com seus equipamentos e limitações.");sv();draw(1);return 1}
 if(D.psw){cycleSw(D.psw);sv();draw(1);return 1}
@@ -111,7 +111,7 @@ if(D.tdia!=null){const v=+D.tdia;T0.dias=T0.dias.includes(v)?T0.dias.filter(x=>x
 if(D.tdur){T0.dur=+D.tdur;draw(1);return 1}
 if(D.texp){T0.exp=D.texp;draw(1);return 1}
 if(D.tlim){T0.lim=T0.lim.includes(D.tlim)?T0.lim.filter(x=>x!=D.tlim):[...T0.lim,D.tlim];draw(1);return 1}
-if(D.tsave){if(!T0.loc){alert("Escolha onde vai treinar.");return 1}if(T0.dias.length<2||T0.dias.length>(S.tr.prog=="sf"?7:5)){alert(S.tr.prog=="sf"?"Escolha pelo menos 2 dias.":"Escolha de 2 a 5 dias.");return 1}const first=!S.tr.cfg;S.tr.cfg=JSON.parse(JSON.stringify(T0));if(first||!S.tr.start)S.tr.start=td();TD=null;tv="hoje";sv();draw();return 1}
+if(D.tsave){if(!T0.loc){alert("Escolha onde vai treinar.");return 1}if(isPF()){if(!T0.dias.length){alert("Escolha pelo menos 1 dia.");return 1}}else if(T0.dias.length<2||T0.dias.length>(S.tr.prog=="sf"?7:5)){alert(S.tr.prog=="sf"?"Escolha pelo menos 2 dias.":"Escolha de 2 a 5 dias.");return 1}const first=!S.tr.cfg;S.tr.cfg=JSON.parse(JSON.stringify(T0));if(first||!S.tr.start)S.tr.start=td();TD=null;tv="hoje";sv();draw();return 1}
 if(D.trst){if(confirm("Recomeçar o bloco a partir da semana 1?")){S.tr.start=td();sv();tv="hoje";TD=null;draw()}return 1}}
 return 0}
 function sumAte(){const d=dia(wi(dt)),a=S.ate[dt]||{},L=LG();let k=0,p=0;(d?d.m:[]).forEach((x,i)=>{if(a[i]){k+=x[1];p+=x[2]}});(S.food[dt]||[]).forEach(([id,g])=>{const f=FOOD.find(x=>x[0]==id);if(f){k+=f[2]*g/100;p+=f[3]*g/100}});p+=L.px||0;if(k)L.kcal=Math.round(k);else delete L.kcal;if(p)L.prot=Math.round(p);else delete L.prot;clean(L)}

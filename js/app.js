@@ -27,8 +27,8 @@ if(t.id=="hksync"){toast("Lendo o Saúde…");hkSync(1);return}if(t.id=="hkdiag"
 if(D.lemb){S.lemb=S.lemb||{};S.lemb[D.lemb]=!S.lemb[D.lemb];sv();draw(1);lembAgendar();return}
 if(D.tsel){TSEL=D.tsel;draw(1);return}
 if(D.xo!=null&&S.tr.cur){openSheet("ex");SH.i=+D.xo;renderSheet();return}
-if(D.trest!=null&&S.tr.cur){const x=S.tr.cur.ex[+D.trest];rest(presc(EXF(x.id),fase(),S.tr.cur.leve).rest);return}
-if(D.xall!=null&&S.tr.cur){const x=S.tr.cur.ex[+D.xall],pr=presc(EXF(x.id),fase(),S.tr.cur.leve),all=x.sets.every(s=>s.done);x.sets.forEach(s=>{s.done=all?0:1;if(!all&&s.r==null)s.r=pr.lo});sv();draw(1);if(!all&&+D.xall<S.tr.cur.ex.length-1)rest(pr.rest);return}
+if(D.trest!=null&&S.tr.cur){const x=S.tr.cur.ex[+D.trest];rest(presc(exDe(x),fase(),S.tr.cur.leve).rest);return}
+if(D.xall!=null&&S.tr.cur){const x=S.tr.cur.ex[+D.xall],pr=presc(exDe(x),fase(),S.tr.cur.leve),all=x.sets.every(s=>s.done);x.sets.forEach(s=>{s.done=all?0:1;if(!all&&s.r==null)s.r=pr.lo});sv();draw(1);if(!all&&+D.xall<S.tr.cur.ex.length-1)rest(pr.rest);return}
 if(D.xsw&&S.tr.cur){const[i,id]=D.xsw.split(":"),c=S.tr.cur,x=c.ex[+i];S.tr.sw[x.sk]=id;c.ex[+i]=mkEx(EXF(id),x.sk,fase(),c.leve);sv();draw(1);renderSheet();return}
 if(D.tfin&&S.tr.cur&&!S.tr.cur.ex.some(x=>x.sets.some(s=>s.done))){openSheet("skip");SH.fp=1;renderSheet();return}
 if(D.skm&&SH){SH.mode=D.skm;renderSheet();return}

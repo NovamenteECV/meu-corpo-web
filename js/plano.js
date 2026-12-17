@@ -11,6 +11,8 @@ const PLANO_NOMES = ["Sem plano", "Básico", "Intermediário", "Completo"];
 /* nível mínimo de cada tela (o que não está aqui é do Básico): "aba", "mais.<sub>", "diario.<dsub>", "evo.<esub>" */
 const PLANO_REQ = { treino: 2, "diario.cardapio": 2, "diario.compras": 2, "diario.receitas": 2, "diario.plano": 2, "evo.conq": 2, "mais.plano": 2, "mais.ciclo": 2, "mais.resumo": 2, "mais.amigos": 2, "mais.retro": 2,
   "evo.medidas": 3, "evo.corpo": 3, "evo.relogio": 3, "evo.fotos": 3, "mais.saude": 3, "mais.lemb": 3, "mais.ci": 3, "mais.exames": 3, "mais.sinais": 3, "mais.med": 3, "mais.rel": 3, "mais.comp": 3, "mais.ia": 3 };
+/* nível para usar Meus alunos e mandar treinos a eles: SÓ AQUI no app (no banco é private.meucorpo_nivel_professor) */
+const PLANO_PROFESSOR = 3;
 const PLANO_LIVRE = { "mais.backup": 1, "mais.assinatura": 1 };   // abrem mesmo sem plano
 let PLANO = null, PLANO_UID = null, PLANO_BUSY = false, PLANO_ULT = 0;
 const planoHoje = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10) };
@@ -54,7 +56,7 @@ function planoV() {
   const n = planoNivel();
   return `<div class="c"><small>Seu plano</small><div style="font-size:22px;font-weight:800;margin:2px 0">${PLANO_NOMES[n]}</div><p class="m">${PLANO ? esc(planoResumo()) : "Ainda não consegui falar com a Vallen Central. Conecte à internet e toque em Conferir agora."}</p>${planoBotoes()}</div>`
     + planoEmail() + planoLista(1)
-    + `<p class="m">Básico: início, diário do dia e peso. Intermediário: mais treino, plano alimentar, cardápio, compras, conquistas, receitas, corrida com GPS, desafios com amigos e retrospectiva. Completo: tudo, com medidas, composição, fotos, relógio, lembretes, check-in, exames, pressão e glicemia, medicação, relatórios, compartilhar com o profissional, Meus alunos e IA.</p>`;
+    + `<p class="m">Básico: início, diário do dia e peso. Intermediário: mais treino, plano alimentar, cardápio, compras, conquistas, receitas, corrida com GPS, desafios com amigos e retrospectiva. Completo: tudo, com medidas, composição, fotos, relógio, lembretes, check-in, exames, pressão e glicemia, medicação, relatórios, compartilhar com o profissional, Meus alunos (com treinos montados para eles) e IA.</p>`;
 }
 /* chamado pelo draw(): devolve a tela de bloqueio ou "" */
 function planoBloqueio() {
