@@ -141,22 +141,22 @@
     const perfil = () => ({ nome: D.nome, sexo: D.sexo, nasc: D.nasc, alt: n(D.alt), meta: n(D.meta), obj: D.obj, fat: +D.fat });
     const P = [
       () => `<h1>Bem-vindo(a)!</h1><p>Vamos montar o app com os seus dados, em 5 passos rápidos. Dá para mudar tudo depois em Mais → Metas e perfil.</p>
-        <label>Nome completo</label><input id="f_nome" autocomplete="name" value="${esc(D.nome)}"><p class="nota">No app aparece só o primeiro nome.</p>
+        <label for="f_nome">Nome completo</label><input id="f_nome" autocomplete="name" value="${esc(D.nome)}"><p class="nota">No app aparece só o primeiro nome.</p>
         ${textoConsentimento(D.aceite)}`,
       () => `<h1>Sobre você</h1><p>Sexo e idade entram no cálculo do gasto de energia do corpo.</p>
         <label>Sexo</label><div class="op">${op("sexo", "m", "Masculino")}${op("sexo", "f", "Feminino")}</div>
-        <label>Data de nascimento</label><input id="f_nasc" type="date" value="${D.nasc}">`,
+        <label for="f_nasc">Data de nascimento</label><input id="f_nasc" type="date" value="${D.nasc}">`,
       () => `<h1>Suas medidas</h1><p>Se puder, pese-se de manhã, em jejum.</p>
-        <label>Altura (cm)</label><input id="f_alt" type="number" inputmode="numeric" value="${D.alt}">
-        <label>Peso hoje (kg)</label><input id="f_peso" type="number" inputmode="decimal" step="0.1" value="${D.peso}">`,
+        <label for="f_alt">Altura (cm)</label><input id="f_alt" type="number" inputmode="numeric" value="${D.alt}">
+        <label for="f_peso">Peso hoje (kg)</label><input id="f_peso" type="number" inputmode="decimal" step="0.1" value="${D.peso}">`,
       () => `<h1>Seu objetivo</h1><p>O app ajusta as calorias e a proteína pelo objetivo.</p>
         <div class="op">${op("obj", "perder", "Perder gordura")}${op("obj", "manter", "Manter o peso")}${op("obj", "ganhar", "Ganhar massa")}</div>
-        <label>Peso que quer alcançar (kg)</label><input id="f_meta" type="number" inputmode="decimal" step="0.1" value="${D.meta}">
+        <label for="f_meta">Peso que quer alcançar (kg)</label><input id="f_meta" type="number" inputmode="decimal" step="0.1" value="${D.meta}">
         <label>Quanto você se exercita</label><div class="op">${op("fat", 1.2, "Quase nada")}${op("fat", 1.375, "1 a 3 vezes por semana")}${op("fat", 1.55, "3 a 5 vezes")}${op("fat", 1.725, "6 ou mais")}</div>`,
       () => `<h1>Suas metas</h1><p>Calculadas pelo seu corpo e pelo objetivo. Ajuste se o seu médico ou nutricionista indicou outros valores.</p>
-        <div class="g2"><div><label>Calorias (kcal)</label><input id="f_kcal" inputmode="numeric" value="${D.m.kcal}"></div><div><label>Proteína (g)</label><input id="f_prot" inputmode="numeric" value="${D.m.prot}"></div>
-        <div><label>Água (L)</label><input id="f_agua" inputmode="decimal" value="${String(D.m.agua).replace(".", ",")}"></div><div><label>Passos por dia</label><input id="f_passos" inputmode="numeric" value="${D.m.passos}"></div></div>
-        <label>Calorias ativas por dia (kcal)</label><input id="f_kat" inputmode="numeric" value="${D.m.kat}">
+        <div class="g2"><div><label for="f_kcal">Calorias (kcal)</label><input id="f_kcal" inputmode="numeric" value="${D.m.kcal}"></div><div><label for="f_prot">Proteína (g)</label><input id="f_prot" inputmode="numeric" value="${D.m.prot}"></div>
+        <div><label for="f_agua">Água (L)</label><input id="f_agua" inputmode="decimal" value="${String(D.m.agua).replace(".", ",")}"></div><div><label for="f_passos">Passos por dia</label><input id="f_passos" inputmode="numeric" value="${D.m.passos}"></div></div>
+        <label for="f_kat">Calorias ativas por dia (kcal)</label><input id="f_kat" inputmode="numeric" value="${D.m.kat}">
         <p class="nota">Água: peso × ml por kg conforme a idade (até 17 anos: 40; 18 a 55: 35; 56 a 65: 30; 66 ou mais: 25).</p>`
     ];
     const ler = el => { const ac = el.querySelector("#lgpd_ok"); if (ac) D.aceite = ac.checked; el.querySelectorAll("input[id^=f_]").forEach(i => { const k = i.id.slice(2); if (k in D) D[k] = i.value.trim(); else if (D.m) D.m[k] = i.value.trim() }) };
@@ -242,7 +242,7 @@
   function tela(html) {
     let el = document.getElementById("mcl");
     if (!el) { el = document.createElement("div"); el.id = "mcl"; el.className = "mcov"; document.body.appendChild(el) }
-    el.innerHTML = `<div class="bx"><img class="logo" src="icon-192.png" onerror="this.remove()">${html}</div><p class="assin">Criado e desenvolvido por <a href="https://vallentecnologia.com.br/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>VALLEN TECNOLOGIA</b></a></p>`;
+    el.innerHTML = `<div class="bx"><img class="logo" src="icon-192.png" alt="Vallen Fitness" onerror="this.remove()">${html}</div><p class="assin">Criado e desenvolvido por <a href="https://vallentecnologia.com.br/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>VALLEN TECNOLOGIA</b></a></p>`;
     return el;
   }
   function fechar() { const el = document.getElementById("mcl"); if (el) el.remove() }
@@ -264,8 +264,8 @@
 
   function telaLogin() {
     const el = tela(`<h1>Vallen Fitness</h1><p>Entre para ver seus dados em qualquer celular.</p>
-      <label>E-mail</label><input id="mce" type="email" autocomplete="email" inputmode="email">
-      <label>Senha</label><input id="mcs" type="password" autocomplete="current-password">
+      <label for="mce">E-mail</label><input id="mce" type="email" autocomplete="email" inputmode="email">
+      <label for="mcs">Senha</label><input id="mcs" type="password" autocomplete="current-password">
       <button class="pri" id="mcin">Entrar</button>
       <button class="sec" id="mcup">Criar conta</button>
       <button class="lnk" id="mcesq">Esqueci a senha</button>
@@ -498,7 +498,7 @@
     const el = tela(`<h1>Excluir minha conta</h1><p>Isto apaga <b>para sempre</b> a sua conta, todos os seus dados (perfil, pesos, medidas, refeições, treinos, exames, medicação), as fotos e as versões guardadas para recuperação. Não dá para desfazer.</p>
       <p>Se quiser guardar uma cópia, baixe os seus dados antes.</p>
       <button class="sec" id="mcbx">Baixar meus dados</button>
-      <label>Para confirmar, digite EXCLUIR</label><input id="mcconf" autocomplete="off" autocapitalize="characters">
+      <label for="mcconf">Para confirmar, digite EXCLUIR</label><input id="mcconf" autocomplete="off" autocapitalize="characters">
       <button class="pri" id="mcdx" style="background:#b91c1c">Excluir para sempre</button>
       <button class="lnk" id="mccx">${semVolta ? "Voltar" : "Cancelar"}</button><div class="msg"></div>`);
     el.querySelector("#mcbx").onclick = () => baixar("meu-corpo-dados-" + hoje() + ".json", JSON.stringify(S, null, 1), "application/json");
@@ -747,9 +747,9 @@
   function telaNovaSenha() {
     let el = document.getElementById("mcns");
     if (!el) { el = document.createElement("div"); el.id = "mcns"; el.className = "mcov"; document.body.appendChild(el) }
-    el.innerHTML = `<div class="bx"><img class="logo" src="icon-192.png" onerror="this.remove()"><h1>Senha nova</h1><p>Crie a senha nova da conta${user && user.email ? ` <b>${esc(user.email)}</b>` : ""}.</p>
-      <label>Senha nova</label><input id="mcn1" type="password" autocomplete="new-password">
-      <label>Repita a senha</label><input id="mcn2" type="password" autocomplete="new-password">
+    el.innerHTML = `<div class="bx"><img class="logo" src="icon-192.png" alt="Vallen Fitness" onerror="this.remove()"><h1>Senha nova</h1><p>Crie a senha nova da conta${user && user.email ? ` <b>${esc(user.email)}</b>` : ""}.</p>
+      <label for="mcn1">Senha nova</label><input id="mcn1" type="password" autocomplete="new-password">
+      <label for="mcn2">Repita a senha</label><input id="mcn2" type="password" autocomplete="new-password">
       <button class="pri" id="mcnok">Salvar senha</button><div class="msg" id="mcnm"></div></div><p class="assin">Criado e desenvolvido por <a href="https://vallentecnologia.com.br/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b>VALLEN TECNOLOGIA</b></a></p>`;
     const m = (t, ok) => { const x = el.querySelector("#mcnm"); x.textContent = t; x.className = "msg" + (ok ? " ok" : "") };
     el.querySelector("#mcnok").onclick = async () => {
@@ -761,7 +761,7 @@
         const { error } = await sb.auth.updateUser({ password: a });
         if (error) throw error;
         recuperando = false;
-        el.querySelector(".bx").innerHTML = `<img class="logo" src="icon-192.png" onerror="this.remove()"><h1>Senha alterada ✅</h1><p>Pronto. Use a senha nova para entrar no app em qualquer celular, inclusive no app do Android.</p><button class="pri" id="mcnfim">Continuar</button>`;
+        el.querySelector(".bx").innerHTML = `<img class="logo" src="icon-192.png" alt="Vallen Fitness" onerror="this.remove()"><h1>Senha alterada ✅</h1><p>Pronto. Use a senha nova para entrar no app em qualquer celular, inclusive no app do Android.</p><button class="pri" id="mcnfim">Continuar</button>`;
         el.querySelector("#mcnfim").onclick = () => el.remove();
       } catch (e) { m(traduz(e)); bt.disabled = false }
     };
