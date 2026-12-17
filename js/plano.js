@@ -5,6 +5,8 @@
    Sem plano, a pessoa ainda baixa os dados, exclui a conta e sai (Nuvem e backup), como manda a LGPD.
    Criado e desenvolvido por VALLEN TECNOLOGIA */
 const PLANO_URL = "https://central.vallentecnologia.com.br/api/fitness/plano";
+/* versão da Google Play (ferramentas/apk-local.sh --loja liga MC_LOJA): sem preço, sem link e sem convite para pagar fora da loja. Quem já tem plano entra com a conta e usa. */
+const LOJA = window.MC_LOJA === 1;
 const PLANO_NOMES = ["Sem plano", "Básico", "Intermediário", "Completo"];
 /* nível mínimo de cada tela (o que não está aqui é do Básico): "aba", "mais.<sub>", "diario.<dsub>", "evo.<esub>" */
 const PLANO_REQ = { treino: 2, "diario.cardapio": 2, "diario.compras": 2, "diario.receitas": 2, "diario.plano": 2, "evo.conq": 2, "mais.plano": 2, "mais.ciclo": 2, "mais.resumo": 2, "mais.amigos": 2, "mais.retro": 2,
@@ -29,12 +31,13 @@ const planoReq = k => PLANO_REQ[k] || 1;
 /* rótulo no menu Mais para o que o plano atual não libera */
 function planoTag(k) { const r = planoReq("mais." + k); return PLANO_LIVRE["mais." + k] || planoNivel() >= r ? "" : " · 🔒 plano " + PLANO_NOMES[r] }
 function planoResumo() {
-  if (!PLANO) return "Planos e assinatura";
+  if (!PLANO) return LOJA ? "O plano da sua conta" : "Planos e assinatura";
   const n = planoNivel(), o = PLANO.origem;
-  if (!n) return "Sem plano · toque para assinar";
+  if (!n) return LOJA ? "Sem plano" : "Sem plano · toque para assinar";
   return PLANO_NOMES[n] + (o == "teste" ? " (teste grátis)" : o == "cortesia" ? " (cortesia)" : o == "familia" ? " (plano família)" : "") + (PLANO.ate ? " · até " + fd(PLANO.ate) : "");
 }
 function planoLista(min) {
+  if (LOJA) return "";
   const todos = (PLANO && PLANO.planos || []).filter(p => p.nivel >= (min || 1));
   // um cartão por nível (o mensal); o anual, se houver, vira o segundo botão do mesmo cartão
   const ps = todos.filter(p => p.periodo !== "anual").sort((a, b) => (a.pessoas || 1) - (b.pessoas || 1) || a.nivel - b.nivel);
@@ -44,7 +47,7 @@ function planoLista(min) {
     + `<a class="btl p" href="${esc(p.url)}" target="_blank" rel="noopener">${meu ? "Renovar" : "Assinar"} (mensal)</a>`
     + (a ? `<a class="btl" href="${esc(a.url)}" target="_blank" rel="noopener">Anual: ${esc(a.preco)} · 2 meses grátis</a>` : "") + `</div>` }).join("");
 }
-const planoEmail = () => PLANO && PLANO.email ? `<p class="m">Na Vallen Central, use o mesmo e-mail do app: <b>${esc(PLANO.email)}</b>. Depois de pagar, volte aqui e toque em <b>Conferir agora</b>.</p>` : "";
+const planoEmail = () => PLANO && PLANO.email && !LOJA ? `<p class="m">Na Vallen Central, use o mesmo e-mail do app: <b>${esc(PLANO.email)}</b>. Depois de pagar, volte aqui e toque em <b>Conferir agora</b>.</p>` : "";
 const planoBotoes = () => `<div class="r" style="gap:8px;flex-wrap:wrap;margin-top:6px"><button class="p" data-plano-conferir="1">Conferir agora</button><button class="ghost" data-plano-backup="1">Meus dados e conta</button></div>`;
 /* Meu plano (Mais) */
 function planoV() {
@@ -57,10 +60,10 @@ function planoV() {
 function planoBloqueio() {
   const k = planoChave(), n = planoNivel();
   if (PLANO_LIVRE[k]) return "";
-  if (n <= 0) return hero("", "Escolha seu plano", PLANO && PLANO.origem == "nenhum" ? "Seu teste grátis acabou" : "Seu plano venceu") + `<div class="pad"><div class="c"><p class="m" style="margin:0 0 8px">Seus dados continuam guardados na sua conta. Assine um plano para voltar a usar o app.</p>${planoBotoes()}</div>${planoEmail()}${planoLista(1)}</div>`;
+  if (n <= 0) return hero("", LOJA ? "Conta sem plano" : "Escolha seu plano", PLANO && PLANO.origem == "nenhum" ? "Seu teste grátis acabou" : "Seu plano venceu") + `<div class="pad"><div class="c"><p class="m" style="margin:0 0 8px">Seus dados continuam guardados na sua conta. ${LOJA ? "Esta conta não tem um plano ativo." : "Assine um plano para voltar a usar o app."}</p>${planoBotoes()}</div>${planoEmail()}${planoLista(1)}</div>`;
   const r = planoReq(k);
   if (n >= r) return "";
-  return hero("", "Plano " + PLANO_NOMES[r], "Este recurso faz parte do plano " + PLANO_NOMES[r], "", 1) + `<div class="pad"><div class="c"><p class="m" style="margin:0 0 8px">Seu plano é o <b>${PLANO_NOMES[n]}</b>. Troque de plano para liberar; os dias que faltam do atual viram dias do novo.</p><button class="ghost" data-plano-voltar="1">Voltar</button></div>${planoEmail()}${planoLista(r)}</div>`;
+  return hero("", "Plano " + PLANO_NOMES[r], "Este recurso faz parte do plano " + PLANO_NOMES[r], "", 1) + `<div class="pad"><div class="c"><p class="m" style="margin:0 0 8px">Seu plano é o <b>${PLANO_NOMES[n]}</b>.${LOJA ? "" : " Troque de plano para liberar; os dias que faltam do atual viram dias do novo."}</p><button class="ghost" data-plano-voltar="1">Voltar</button></div>${planoEmail()}${planoLista(r)}</div>`;
 }
 /* pergunta o plano à Central (ao entrar, ao voltar para o app e a cada 30 min) */
 async function planoConferir(forcar) {
