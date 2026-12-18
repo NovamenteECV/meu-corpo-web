@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f766e">
+<meta name="author" content="VALLEN TECNOLOGIA">
+<title>Professor · Vallen Fitness</title>
+<meta name="description" content="Treine com acompanhamento pelo app Vallen Fitness.">
+<style>
+:root{--tc:#0d9488;--tx:#0f172a;--mu:#64748b;--ln:#e5eaf0;--bg:#f3f5f8;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:linear-gradient(160deg,#0f766e,#134e4a);color:#fff;padding:28px 18px 64px;text-align:center}header small{opacity:.85;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+main{max-width:560px;margin:-48px auto 30px;padding:0 14px}.c{background:var(--card);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.perfil{text-align:center}.foto{width:120px;height:120px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 2px 12px rgba(15,23,42,.15);margin:-70px auto 10px;display:block;background:#e2e8f0}
+.ini{display:grid;place-items:center;font-size:46px;font-weight:700;color:#0f766e}
+h1{font-size:24px;margin:4px 0 2px}.esp{color:#0f766e;font-weight:600;margin:0}.m{color:var(--mu);font-size:13.5px;margin:4px 0}
+.sobre{white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;margin:16px 0 0}
+.bt{display:block;background:var(--tc);color:#fff;border-radius:14px;padding:15px;font-weight:700;font-size:16px;text-decoration:none;text-align:center;margin-top:18px}
+.ig{display:inline-block;margin-top:10px;color:#0f766e;font-weight:600;text-decoration:none}
+ol{padding-left:20px;margin:8px 0 0}li{margin:4px 0}.aviso{text-align:center;padding:40px 20px}.rod{text-align:center;color:var(--mu);font-size:12px}
+</style></head>
+<body>
+<header><small>Vallen Fitness</small></header>
+<main id="v"><div class="c aviso"><p class="m">Carregando…</p></div></main>
+<script>
+/* Vallen Fitness · página pública do professor (item 29). Endereço: professor.html?p=<endereço escolhido pelo professor>.
+   Pede ao banco só o que o professor publicou (função meucorpo_pagina_ver). Sem login e sem cookies.
+   "Quero ser aluno" abre o app com o convite fixo da página (./?convite=<código>). Criado e desenvolvido por VALLEN TECNOLOGIA */
+(function () {
+  const SB_URL = "https://swqjqsdpzwcgtwihwttw.supabase.co", SB_KEY = "sb_publishable_pfKC3mv8VL-trq8Fv8iTqQ_GnklcdDe";
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  let slug = "";
+  try { slug = (new URLSearchParams(location.search).get("p") || location.hash.slice(1) || "").trim().toLowerCase() } catch (e) {}
+  const rod = `<p class="rod">Vallen Fitness · criado e desenvolvido por <b>VALLEN TECNOLOGIA</b></p>`;
+  function erro(t) { $("v").innerHTML = `<div class="c aviso"><p>${t}</p></div>` + rod }
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(slug)) { erro("Este endereço está incompleto. Confira o link com o professor."); return }
+  fetch(SB_URL + "/rest/v1/rpc/meucorpo_pagina_ver", { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_slug: slug }), cache: "no-store" })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => {
+      if (!d || !d.nome) { erro("Esta página não está no ar. Confira o link com o professor."); return }
+      document.title = d.nome + " · Vallen Fitness";
+      const foto = typeof d.foto === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.foto) ? `<img class="foto" src="${d.foto}" alt="Foto de ${esc(d.nome)}">` : `<div class="foto ini" aria-hidden="true">${esc(d.nome[0].toUpperCase())}</div>`;
+      const ig = d.instagram && /^[A-Za-z0-9._]{1,30}$/.test(d.instagram) ? `<a class="ig" href="https://instagram.com/${encodeURIComponent(d.instagram)}" target="_blank" rel="noopener">@${esc(d.instagram)} no Instagram</a>` : "";
+      const conv = /^[A-Z2-9]{10}$/.test(d.convite || "") ? d.convite : "";
+      $("v").innerHTML = `<div class="c perfil">${foto}<h1>${esc(d.nome)}</h1>${d.especialidade ? `<p class="esp">${esc(d.especialidade)}</p>` : ""}<p class="m">${[d.cidade, d.cref ? "CREF " + d.cref : ""].filter(Boolean).map(esc).join(" · ")}</p>${ig}${d.sobre ? `<p class="sobre">${esc(d.sobre)}</p>` : ""}
+${conv ? `<a class="bt" id="quero" href="./?convite=${conv}">Quero ser aluno</a>` : ""}</div>
+<div class="c"><b>Como funciona</b><ol><li>Toque em <b>Quero ser aluno</b> e entre (ou crie a sua conta) no app Vallen Fitness.</li><li>Escolha o que ${esc(d.nome.split(" ")[0])} pode ver: peso, medidas, treinos, hábitos. Você muda ou para quando quiser.</li><li>Receba treinos, recados e aulas pelo app.</li></ol>${conv ? `<p class="m">Usa o app no Android? Abra Mais → Profissional e digite o código <b>${conv.slice(0, 5)}-${conv.slice(5)}</b>.</p>` : ""}</div>` + rod;
+    }).catch(() => erro("Não consegui carregar agora. Confira a internet e tente de novo."));
+})();
+</script>
+</body></html>

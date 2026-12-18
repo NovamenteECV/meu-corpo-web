@@ -223,3 +223,5 @@ button:hover{filter:brightness(.98)}
 /* treino do professor: observação de cada exercício e os campos para montar */
 .ptobs{color:var(--tx);font-size:13px;margin-top:3px;border-left:3px solid var(--tc);padding-left:8px;overflow-wrap:anywhere}
 .ptx summary>svg{flex:0 0 auto}.ptx summary b,.mi b{overflow-wrap:anywhere}.ptx .r>div>input,.ptx select{padding:10px 8px}
+/* avaliação física (js/avaliacao.js) */
+.avt{width:100%;border-collapse:collapse;font-size:13.5px}.avt th,.avt td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--ln)}.avt th:first-child,.avt td:first-child{text-align:left}.avt th{color:var(--mu);font-weight:600}

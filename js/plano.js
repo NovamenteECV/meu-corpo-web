@@ -56,7 +56,7 @@ function planoV() {
   const n = planoNivel();
   return `<div class="c"><small>Seu plano</small><div style="font-size:22px;font-weight:800;margin:2px 0">${PLANO_NOMES[n]}</div><p class="m">${PLANO ? esc(planoResumo()) : "Ainda não consegui falar com a Vallen Central. Conecte à internet e toque em Conferir agora."}</p>${planoBotoes()}</div>`
     + planoEmail() + planoLista(1)
-    + `<p class="m">Básico: início, diário do dia e peso. Intermediário: mais treino, plano alimentar, cardápio, compras, conquistas, receitas, corrida com GPS, desafios com amigos e retrospectiva. Completo: tudo, com medidas, composição, fotos, relógio, lembretes, check-in, exames, pressão e glicemia, medicação, relatórios, compartilhar com o profissional, Meus alunos (com treinos montados para eles) e IA.</p>`;
+    + `<p class="m">Básico: início, diário do dia, peso e programas prontos. Intermediário: mais treino, plano alimentar, cardápio, compras, conquistas, receitas, corrida com GPS, desafios com amigos e retrospectiva. Completo: tudo, com medidas, composição, fotos, relógio, lembretes, check-in, exames, pressão e glicemia, medicação, relatórios, compartilhar com o profissional, Meus alunos (com treinos montados para eles) e IA.</p>`;
 }
 /* chamado pelo draw(): devolve a tela de bloqueio ou "" */
 function planoBloqueio() {
