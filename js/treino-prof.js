@@ -68,7 +68,7 @@ SHX.ptv=id=>{const x=(S.tr.pf||[]).find(y=>y.id==id);return x?`<h2 style="paddin
 const ptTem=id=>(S.tr.pf||[]).some(x=>x.id==id);
 /* esperando resposta, ou aceito numa hora em que a internet caiu antes de guardar aqui */
 const ptPend=()=>(PT.rec||[]).filter(r=>r.situacao=="esperando"||r.situacao=="aceito"&&!ptTem(r.id));
-async function ptCarregar(){if(PTBUSY)return;PTBUSY=1;PTULT=Date.now();const foto=()=>JSON.stringify([ptPend(),PT.erroRec]),antes=foto();try{PT.rec=await sbFn("meucorpo_treinos_recebidos")||[];PT.erroRec=""}catch(e){PT.erroRec=e.message}finally{PTBUSY=0}if(foto()!=antes&&(tab=="mais"&&sub=="prof"||tab=="inicio"))draw(1)}
+async function ptCarregar(){if(PTBUSY)return;PTBUSY=1;PTULT=Date.now();const foto=()=>JSON.stringify([ptPend(),PT.erroRec]),antes=foto();try{PT.rec=await sbFn("meucorpo_treinos_recebidos")||[];PT.erroRec="";avpSync()}catch(e){PT.erroRec=e.message}finally{PTBUSY=0}if(foto()!=antes&&(tab=="mais"&&sub=="prof"||tab=="inicio"))draw(1)}
 /* aviso no Início (confere no máximo a cada 30 min, e só quem já usou o Profissional) */
 function ptInicio(){if(window.SB&&S.prof&&Date.now()-PTULT>18e5)setTimeout(ptCarregar,0);const L=ptPend();return L.length?`<div class="c act tap" data-tp="aviso"><div class="ai o">${I("gym")}</div><div style="min-width:0"><small>${esc(L[0].prof||"Profissional")}</small><b>Seu professor mandou um treino</b><span class="m">${esc(L[0].nome)} · toque para ver</span></div>${I("chev")}</div>`:""}
 function ptAlunoV(temProf){if(temProf&&(PT.rec===null&&!PT.erroRec||Date.now()-PTULT>12e4))setTimeout(ptCarregar,0);

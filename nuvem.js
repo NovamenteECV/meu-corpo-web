@@ -20,6 +20,7 @@
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: window.localStorage }
   });
   window.SB = sb;
+  window.MC_SB = { url: SB_URL, chave: SB_KEY };   // avisos do professor no APK (js/avisos-prof.js): só a chave pública
 
   let semRede = false;   // a última tentativa de envio falhou por falta de internet (tenta de novo sozinho)
   let recusado = 0;   // última vez que o banco recusou gravar por falta de plano (confere com a Central no máximo a cada 10 min)
@@ -640,6 +641,7 @@
   };
   /* tira os dados desta pessoa do aparelho (no "Sair" e quando a conta deixou de existir) */
   async function limparAparelho() {
+    try { if (window.avpSair) await avpSair() } catch (x) {}   // avisos do professor com o app fechado: o código deste aparelho deixa de valer
     try { localStorage.removeItem(KEY); localStorage.removeItem("mc_dono"); localStorage.setItem("mc_blank", "1"); if (user) { localStorage.removeItem(BASE(user.id)); localStorage.removeItem(FILA(user.id)) } } catch (x) {}
     try { if (window.Capacitor && Capacitor.Plugins.Preferences) await Capacitor.Plugins.Preferences.remove({ key: KEY }) } catch (x) {}
     try { if (window.caches) await caches.delete(FC) } catch (x) {}   // cópias das fotos

@@ -1,5 +1,6 @@
 /* Vallen Fitness · atalhos do ícone e widget da tela inicial (só no APK).
    - Atalhos (segurar o ícone) e toques no widget abrem com.andremeucorpo.app://acao/<agua|peso|treino|inicio>.
+     As notificações do professor abrem .../acao/<prof|proftreino|aula> (js/avisos-prof.js).
    - Os widgets mostram os números de hoje e o treino do dia: o app manda para o plugin nativo Widget a cada salvamento (nsave).
      São dois: o completo (MeuCorpoWidget) e o rápido (MeuCorpoWidgetRapido: água, passos e treino).
    Arquivos carregados em ordem pelo index.html (scripts comuns, escopo global compartilhado).
@@ -16,5 +17,7 @@ async function acaoAtalho(url){const m=/^com\.andremeucorpo\.app:\/\/acao\/([a-z
 if(a=="agua"){dt=td();const L=LG();L.agua=Math.round(((L.agua||0)+(S.p.copo||.25))*100)/100;clean(L);sv();tab="inicio";sub=null;draw();toast(`💧 +${copoTxt()} · ${f1(L.agua,2)} L hoje`)}
 else if(a=="peso"){tab="inicio";sub=null;draw();openSheet("peso")}
 else if(a=="treino"){tab="treino";sub=null;draw()}
+/* toque na notificação do professor (js/avisos-prof.js): Mais → Profissional e, se for treino, o treino para ver */
+else if(a=="prof"||a=="proftreino"||a=="aula"){tab="mais";sub="prof";PF.vista="aluno";PF.al=null;PF.profs=null;PT.ed=false;PT.det=null;PT.ver=null;draw();if(a=="proftreino"){PTBUSY=0;await ptCarregar();const r=ptPend()[0];if(r&&tab=="mais"&&sub=="prof"){PT.ver=r;draw()}}if(a=="aula"){AUBUSY=0;await auCarregar()}}
 else{tab="inicio";sub=null;draw()}}
 if(NATIVE&&window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App){const A=Capacitor.Plugins.App;try{A.addListener("appUrlOpen",d=>acaoAtalho(d&&d.url))}catch(e){}try{A.getLaunchUrl().then(d=>acaoAtalho(d&&d.url)).catch(()=>{})}catch(e){}try{A.addListener("appStateChange",s=>{if(!s.isActive){WGULT="";atualizarWidget()}})}catch(e){}}
