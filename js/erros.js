@@ -22,7 +22,27 @@
       envia(t).then(r => { if (!r.ok && t) envia(null) }).catch(() => {});
     } catch (e) {}
   }
-  addEventListener("error", e => { if (e.target && e.target !== window) return; manda(e.message, e.filename, e.lineno) });
+  // Um arquivo do app não chegou (internet oscilando): sem ele os outros quebram em cadeia e a tela fica parada. Recarrega sozinho,
+  // no máximo 3 vezes; se não der, mostra o que fazer. A contagem zera quando o app abre inteiro.
+  let faltou = false;
+  const tentou = v => { try { if (v === undefined) return +sessionStorage.getItem("mc-recarga") || 0; sessionStorage.setItem("mc-recarga", v) } catch (e) { return 3 } };
+  function arquivoFaltou(src) {
+    if (faltou) return;
+    faltou = true;
+    const i = tentou(), arq = String(src).split("?")[0].split("/").pop();
+    if (i < 3) { tentou(i + 1); setTimeout(() => location.reload(), 1500 * (i + 1)); return }
+    manda("Arquivo do app não carregou: " + arq, arq, 0);
+    const av = () => { const d = document.createElement("div"); d.setAttribute("role", "alert"); d.style.cssText = "position:fixed;inset:0;z-index:99999;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:#0f766e;color:#fff;font:600 18px system-ui,sans-serif";
+      d.innerHTML = '<div>O app não carregou por inteiro.<br><span style="font-weight:400;font-size:15px">Confira a internet e tente de novo. Seus dados estão guardados.</span></div><button style="padding:12px 22px;border:0;border-radius:12px;background:#fff;color:#0f766e;font:700 16px system-ui,sans-serif">Tentar de novo</button>';
+      d.querySelector("button").onclick = () => { tentou(0); location.reload() }; document.body.appendChild(d) };
+    document.readyState === "loading" ? addEventListener("DOMContentLoaded", av) : av();
+  }
+  addEventListener("load", () => { if (!faltou) tentou(0) });
+  addEventListener("error", e => {
+    if (e.target && e.target !== window) { if (e.target.tagName === "SCRIPT" && e.target.src.startsWith(location.origin + "/")) arquivoFaltou(e.target.src); return }
+    if (faltou) return;   // erro em cadeia do arquivo que faltou: não é defeito do app
+    manda(e.message, e.filename, e.lineno);
+  }, true);
   addEventListener("unhandledrejection", e => { const r = e.reason; manda("Promise: " + (r && r.message || r), r && r.fileName, 0) });
   window.MC_ERRO = manda;
 })();
