@@ -33,8 +33,10 @@ self.addEventListener("push", e => {
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   const url = new URL((e.notification.data && e.notification.data.url) || "./", self.registration.scope).href;
+  // App já aberto: traz para a frente e, se o aviso pede uma tela (?abrir=proftreino), leva até ela.
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => {
-    for (const c of l) { if ("focus" in c) return c.focus() }
-    return self.clients.openWindow(url);
+    const c = l.find(x => "focus" in x);
+    if (!c) return self.clients.openWindow(url);
+    return c.focus().then(w => (new URL(url).search && w && "navigate" in w && w.url !== url ? w.navigate(url) : w)).catch(() => {});
   }));
 });
