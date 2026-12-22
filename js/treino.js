@@ -115,3 +115,10 @@ if(D.tsave){if(!T0.loc){alert("Escolha onde vai treinar.");return 1}if(isPF()){i
 if(D.trst){if(confirm("Recomeçar o bloco a partir da semana 1?")){S.tr.start=td();sv();tv="hoje";TD=null;draw()}return 1}}
 return 0}
 function sumAte(){const d=dia(wi(dt)),a=S.ate[dt]||{},L=LG();let k=0,p=0;(d?d.m:[]).forEach((x,i)=>{if(a[i]){k+=x[1];p+=x[2]}});(S.food[dt]||[]).forEach(([id,g])=>{const f=FOOD.find(x=>x[0]==id);if(f){k+=f[2]*g/100;p+=f[3]*g/100}});p+=L.px||0;if(k)L.kcal=Math.round(k);else delete L.kcal;if(p)L.prot=Math.round(p);else delete L.prot;clean(L)}
+/* Tela acesa durante o treino (5ª rodada, item 4): com treino em andamento e o app na frente, a tela não apaga entre as séries.
+   Solta sozinho ao terminar ou descartar o treino. Desliga em Mais → Metas e perfil → Aparência (S.a11y.telaTreino = 0). */
+let WLT=null,WLP=0;
+async function telaTreino(){try{const quer=!!(S&&S.tr&&S.tr.cur)&&!document.hidden&&!(S.a11y&&S.a11y.telaTreino===0)&&!!navigator.wakeLock;
+if(quer&&!WLT&&!WLP){WLP=1;try{const w=await navigator.wakeLock.request("screen");WLT=w;w.addEventListener("release",()=>{if(WLT===w)WLT=null})}finally{WLP=0}}
+else if(!quer&&WLT){const w=WLT;WLT=null;await w.release()}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{telaTreino()});

@@ -3,7 +3,7 @@
    Criado e desenvolvido por VALLEN TECNOLOGIA */
 // ---------- NÚCLEO ----------
 function aplicarTema(){const r=document.documentElement;if(S.tema)r.dataset.theme=S.tema;else delete r.dataset.theme;try{aplicarA11y()}catch(e){}}
-function draw(keep){aplicarTema();if(!S.p.nome){$("#nv").innerHTML="";$("#v").innerHTML=`<div style="min-height:80vh;display:grid;place-items:center;color:var(--mu)">Carregando…</div>`;return}setRefs();if(!S.tr.cfg&&isSF())S.tr.cfg={loc:"acad",eq:[...LOC[0][2]],dias:[0,1,2,3,4,5],dur:60,exp:"ini",lim:[]};document.body.dataset.tab=tab;nav();const V={inicio:vInicio,diario:vDiario,treino:vTreino,evo:vEvo,mais:vMais},BL=window.planoBloqueio?planoBloqueio():"";$("#v").innerHTML=BL||(V[tab]||vInicio)();if(!keep)window.scrollTo(0,0);if(tab=="inicio"&&!BL)requestAnimationFrame(animRings);else RGPREV=null}
+function draw(keep){aplicarTema();if(!S.p.nome){$("#nv").innerHTML="";$("#v").innerHTML=`<div style="min-height:80vh;display:grid;place-items:center;color:var(--mu)">Carregando…</div>`;return}setRefs();if(!S.tr.cfg&&isSF())S.tr.cfg={loc:"acad",eq:[...LOC[0][2]],dias:[0,1,2,3,4,5],dur:60,exp:"ini",lim:[]};document.body.dataset.tab=tab;nav();const V={inicio:vInicio,diario:vDiario,treino:vTreino,evo:vEvo,mais:vMais},BL=window.planoBloqueio?planoBloqueio():"";$("#v").innerHTML=BL||(V[tab]||vInicio)();if(!keep)window.scrollTo(0,0);if(tab=="inicio"&&!BL)requestAnimationFrame(animRings);else RGPREV=null;telaTreino()}
 const LG=()=>S.log[dt]=S.log[dt]||{};
 const clean=L=>{if(!Object.keys(L).length)delete S.log[dt]};
 document.addEventListener("input",e=>{const t=e.target;if((t.id=="kmi"||t.id=="kkm")&&$("#kpace")){const p=pace(num($("#kmi").value),num($("#kkm").value));$("#kpace").textContent=p?"Ritmo: "+p:""}if((t.id=="hkin"||t.id=="stx")&&/MC\s*;/i.test(t.value)){const m=impSaude(t.value);t.value="";t.blur();draw(1);toast(m);return}if(t.id=="fsearch"&&SH){SH.q=t.value;$("#flist").innerHTML=flist()}if(t.id=="sgr"&&SH&&SH.sel){const f=FOOD.find(x=>x[0]==SH.sel),g=num(t.value)||0;$("#skc").textContent=Math.round(f[2]*g/100);$("#spr").textContent=f1(f[3]*g/100)}});
@@ -102,5 +102,20 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)checaVersa
 document.addEventListener("toggle",e=>{if(e.target.id=="pdet")PDO=e.target.open},true);
 try{if(/saude/i.test(location.hash+location.search)){tab="mais";sub="saude"}}catch(e){}
 window.alert=m=>toast(String(m));
-checaVersao();draw();gpVolta();if(NATIVE){nload().then(()=>{window.NLOADED=1;hkSync(0)});try{CP("App").addListener("appStateChange",s=>{if(s.isActive)hkSync(0)})}catch(e){}}else sinc();
+/* Botão Voltar do Android (5ª rodada, item 1). Sem isso o Capacitor fecha o app a cada toque no Voltar.
+   Fecha o que estiver aberto (leitor de código, check-in, exames do laudo, janela de baixo), volta de Mais → item para Mais,
+   de qualquer aba para o Início e, no Início, só manda o app para o fundo (como o botão Início do celular).
+   Telas por cima de tudo (login, trava, cadastro, versão nova, corrida com GPS) não mudam: o app vai para o fundo. */
+/* Tecla Esc (computador e teclado; 5ª rodada, item 6): fecha a janela de baixo, o leitor de código, o check-in e os exames do laudo */
+document.addEventListener("keydown",e=>{if(e.key!="Escape"||e.defaultPrevented)return;const el=id=>document.getElementById(id);
+if(el("mccb")){cbFechar();e.preventDefault();return}if(el("mcci")){ciFechar();e.preventDefault();return}if(el("mclx")){LEX=null;el("mclx").remove();e.preventDefault();return}
+if(SH){closeSheet();if(tab!="treino")draw(1);e.preventDefault()}});
+function voltarApk(){const A=CP("App"),fundo=()=>{try{(A.minimizeApp||A.exitApp).call(A)}catch(e){}},el=id=>document.getElementById(id);
+if(document.querySelector(".mcov:not(#mccb):not(#mcci):not(#mclx),#mcver,#mcgps"))return fundo();
+if(el("mccb")){cbFechar();return}if(el("mcci")){ciFechar();return}if(el("mclx")){LEX=null;el("mclx").remove();return}
+if(SH){closeSheet();if(tab!="treino")draw(1);return}
+if(sub){sub=null;draw();return}
+if(tab!="inicio"){tab="inicio";sub=null;draw();return}
+fundo()}
+checaVersao();draw();gpVolta();if(NATIVE){nload().then(()=>{window.NLOADED=1;hkSync(0)});try{CP("App").addListener("appStateChange",s=>{if(s.isActive)hkSync(0)})}catch(e){}try{CP("App").addListener("backButton",voltarApk)}catch(e){}}else sinc();
 

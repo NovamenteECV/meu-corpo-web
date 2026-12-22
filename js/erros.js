@@ -7,9 +7,17 @@
   let n = 0;
   const vistos = new Set();
   const token = () => { try { const k = Object.keys(localStorage).find(x => /^sb-.*-auth-token$/.test(x)); const s = k && JSON.parse(localStorage.getItem(k)); return s && s.access_token && s.expires_at * 1000 > Date.now() ? s.access_token : null } catch (e) { return null } };
+  /* Nada de dado pessoal na mensagem (5ª rodada, item 3): e-mail, código de acesso, id de conta e números longos (CPF, telefone, cartão)
+     saem trocados. Também ajuda a Gestão a juntar o mesmo erro de pessoas diferentes. */
+  const limpa = m => m.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[e-mail]")
+    .replace(/\beyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g, "[código]").replace(/\b(sb_|sbp_)[\w-]+/g, "[código]")
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "[id]")
+    .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "[código]")
+    .replace(/\+?\(?\d[\d.\-\/() ]{7,}\d/g, "[número]");
+  window.MC_ERRO_LIMPA = limpa;
   function manda(msg, arquivo, linha) {
     try {
-      msg = String(msg || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      msg = limpa(String(msg || "").replace(/\s+/g, " ").trim()).slice(0, 300);
       const arq = String(arquivo || "").split("?")[0].split("/").pop().slice(0, 80), k = msg + "|" + arq + "|" + (linha | 0);
       if (!msg || n >= 5 || vistos.has(k) || /^Script error\.?$/.test(msg)) return;
       vistos.add(k); n++;
