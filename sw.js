@@ -8,9 +8,15 @@ self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== self.location.origin) return; // nunca guarda dados da nuvem
   if (u.pathname.endsWith("/versao.json")) return; // versão mínima: sempre da rede
-  // página: tenta a rede primeiro (pega versão nova), cai no cache sem internet
+  // página: tenta a rede primeiro (pega versão nova), cai no cache sem internet.
+  // Só o app (raiz ou index.html) com resposta boa vira o "index.html" guardado: a política de privacidade, a página do professor
+  // ou uma página de erro não podem tomar o lugar do app sem internet.
   if (e.request.mode === "navigate") {
-    e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put("index.html", cp)); return r; }).catch(() => caches.match("index.html")));
+    const app = /\/(index\.html)?$/.test(u.pathname);
+    e.respondWith(fetch(e.request).then(r => {
+      if (app && r.ok && !r.redirected) { const cp = r.clone(); caches.open(CACHE).then(c => c.put("index.html", cp)); }
+      return r;
+    }).catch(() => (app ? caches.match("index.html") : caches.match(e.request).then(h => h || caches.match("index.html")))));
     return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => {
