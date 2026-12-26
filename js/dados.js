@@ -24,7 +24,10 @@ function migrar(){if(S.v>=2)return;const leg=(S.ex&&S.ex.r&&S.ex.r.length)||Obje
 const norm=()=>{S.p=S.p||{};S.log=S.log||{};S.bad=S.bad||{};S.done=S.done||{};S.tr=S.tr||{};S.tr.prog=S.tr.prog||"app";S.tr.ses=S.tr.ses||[];S.tr.cardio=S.tr.cardio||[];S.tr.sw=S.tr.sw||{};S.ate=S.ate||{};S.food=S.food||{};S.exh=S.exh||{};S.bios=S.bios||[];S.ex=S.ex&&S.ex.r?S.ex:{d:"",r:[]};S.pend=S.pend||[];migrar();try{addAlim();addRec()}catch(e){}try{addEx()}catch(e){}try{addProf()}catch(e){}};
 norm();
 let ref=null,sy="ligando…",busy=0,dirty=0,pt;
-const sv=()=>{S._t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(pt);pt=setTimeout(push,800)};
+/* Salva no aparelho e marca na hora que há mudança para enviar (mc_dirty do dono dos dados): no começo o login ainda não terminou, e a versão
+   que chega da nuvem só é juntada com a daqui se a marca existir. O _t sempre cresce, mesmo com o relógio atrasado (nuvem.js e nload comparam).
+   sv(1) = escolha automática do app ao desenhar (desafio da semana): não vale como mudança da pessoa antes de a nuvem chegar. */
+const sv=auto=>{S._t=Math.max(Date.now(),(S._t||0)+1);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{const d=auto!==1&&localStorage.getItem("mc_dono");if(d)localStorage.setItem("mc_dirty_"+d,"1")}catch(e){}clearTimeout(pt);pt=setTimeout(push,800)};
 async function push(){if(window.NATIVE_SAVE){window.NATIVE_SAVE();return}if(!ref)return;if(busy){dirty=1;return}busy=1;try{await ref.set({j:JSON.stringify(S),t:S._t||0});sy="salva na nuvem ✅"}catch(e){sy="erro ao salvar (os dados seguem no aparelho)"}busy=0;if(dirty){dirty=0;push()}}
 async function sinc(){try{const U=await claude.use("user"),D=await claude.use("db"),id=U&&await U.id();if(!D||!id){sy="indisponível (abra logado na sua conta do Claude)";return}
 ref=D.doc("data/users/"+id+"/state");const s=await ref.get();if(s.exists&&s.data().t>=(S._t||0)){S=JSON.parse(s.data().j);norm();try{localStorage.setItem(KEY,s.data().j)}catch(e){}sy="sincronizada ✅";draw(1)}else{S._t=S._t||Date.now();await push()}}catch(e){sy="indisponível"}if(tab=="perfil")draw(1)}

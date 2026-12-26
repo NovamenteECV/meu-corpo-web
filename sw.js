@@ -1,6 +1,6 @@
 // Ao publicar versão nova, mude o número em CACHE.
 // "mc-fotos" é o cache das fotos da conta (nuvem.js): não pode ser apagado ao trocar de versão.
-const CACHE = "meucorpo-web-v51";
+const CACHE = "meucorpo-web-v52";
 const BASE = ["./", "index.html", "css/app.css", "js/acomp.js", "js/alimentos.js", "js/amigos.js", "js/app.js", "js/atalhos.js", "js/aulas.js", "js/avaliacao.js", "js/avisos-prof.js", "js/comida.js", "js/compartilhar.js", "js/convite-prof.js", "js/corpo.js", "js/corrida.js", "js/dados.js", "js/erros.js", "js/habitos.js", "js/laudo.js", "js/lembretes-web.js", "js/pagina-prof.js", "js/plano.js", "js/prof.js", "js/programas.js", "js/ranking.js", "js/receitas.js", "js/relatorio.js", "js/resumo.js", "js/retro.js", "js/rotina.js", "js/saude.js", "js/sinais.js", "js/telas.js", "js/treino-extra.js", "js/treino-prof.js", "js/treino.js", "nuvem.js", "supabase.js", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "mc-fotos").map(k => caches.delete(k)))).then(() => self.clients.claim())); });

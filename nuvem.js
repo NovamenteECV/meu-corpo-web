@@ -25,11 +25,12 @@
   let semRede = false;   // a última tentativa de envio falhou por falta de internet (tenta de novo sozinho)
   let recusado = 0;   // última vez que o banco recusou gravar por falta de plano (confere com a Central no máximo a cada 10 min)
   let user = null, ready = false, cbusy = false, cdirty = false, ctimer = null;
-  let mudancas = 0;   // conta os push(): a marca mc_dirty só sai quando nada mudou durante o envio
+  let mudancas = 0;   // conta os push(): a marca mc_dirty só sai quando nada mudou durante o envio (o S._t pega o sv() que ainda não virou push)
   const FLAG = id => "mc_sync_" + id;
   /* sy: texto da situação; mc_salvo_em: quando a nuvem confirmou pela última vez (para o aviso "Tudo salvo na nuvem há …") */
   const setSy = t => { try { sy = t } catch (e) {} try { if (/salvo na nuvem|sincronizado/.test(t)) localStorage.setItem("mc_salvo_em", String(Date.now())) } catch (e) {} try { window.MC_SY_ATUALIZA && MC_SY_ATUALIZA() } catch (e) {} };
-  window.MC_SY_ESTADO = () => ({ logado: !!user, pendente: !!user && (localStorage.getItem("mc_dirty_" + user.id) === "1" || filaTam() > 0), em: +localStorage.getItem("mc_salvo_em") || 0, txt: (() => { try { return sy } catch (e) { return "" } })() });
+  let baixando = 0;   // leituras da nuvem em andamento
+  window.MC_SY_ESTADO = () => ({ logado: !!user, pronto: ready && !baixando, pendente: !!user && (localStorage.getItem("mc_dirty_" + user.id) === "1" || filaTam() > 0), em: +localStorage.getItem("mc_salvo_em") || 0, txt: (() => { try { return sy } catch (e) { return "" } })() });
   const saveLocal = () => {
     try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {}
     if (window.NATIVE_SAVE) window.NATIVE_SAVE();
@@ -45,9 +46,11 @@
   const lerBase = () => { try { return JSON.parse(localStorage.getItem(BASE(user.id)) || "null") } catch (e) { return null } };
   const J = x => JSON.stringify(x);
   const ehObj = x => !!x && typeof x === "object" && !Array.isArray(x);
-  function contar(a) { const m = new Map(); a.forEach(x => { const k = J(x); m.set(k, (m.get(k) || 0) + 1) }); return m }
+  /* Texto para comparar: campos em ordem alfabética, porque o banco (jsonb) devolve os mesmos dados com os campos em outra ordem. */
+  const CMP = x => JSON.stringify(x, (k, v) => ehObj(v) ? Object.fromEntries(Object.keys(v).sort().map(c => [c, v[c]])) : v);
+  function contar(a) { const m = new Map(); a.forEach(x => { const k = CMP(x); m.set(k, (m.get(k) || 0) + 1) }); return m }
   function mesclar3(b, l, r) {
-    const jb = J(b), jl = J(l), jr = J(r);
+    const jb = CMP(b), jl = CMP(l), jr = CMP(r);
     if (jl === jb || jl === jr) return r;   // só a nuvem mudou (ou os dois iguais)
     if (jr === jb) return l;                // só este aparelho mudou
     if (ehObj(l) && ehObj(r)) {
@@ -55,8 +58,8 @@
       for (const k of new Set([...Object.keys(r), ...Object.keys(l)])) {
         const emL = Object.prototype.hasOwnProperty.call(l, k), emR = Object.prototype.hasOwnProperty.call(r, k), emB = Object.prototype.hasOwnProperty.call(B, k);
         if (emL && emR) o[k] = mesclar3(B[k], l[k], r[k]);
-        else if (emL) { if (!emB || J(l[k]) !== J(B[k])) o[k] = l[k] }   // a nuvem apagou: fica apagado, a não ser que aqui tenha mudado
-        else if (!emB || J(r[k]) !== J(B[k])) o[k] = r[k];               // este aparelho apagou: idem
+        else if (emL) { if (!emB || CMP(l[k]) !== CMP(B[k])) o[k] = l[k] }   // a nuvem apagou: fica apagado, a não ser que aqui tenha mudado
+        else if (!emB || CMP(r[k]) !== CMP(B[k])) o[k] = r[k];               // este aparelho apagou: idem
       }
       return o;
     }
@@ -65,9 +68,9 @@
       const tirar = new Map(); cb.forEach((n, k) => { const d = n - (cl.get(k) || 0); if (d > 0) tirar.set(k, d) });   // apagados aqui
       const novosR = new Map(); cr.forEach((n, k) => { const d = n - (cb.get(k) || 0); if (d > 0) novosR.set(k, d) }); // novos da nuvem
       const out = [];
-      r.forEach(x => { const k = J(x), d = tirar.get(k) || 0; if (d > 0) tirar.set(k, d - 1); else out.push(x) });
+      r.forEach(x => { const k = CMP(x), d = tirar.get(k) || 0; if (d > 0) tirar.set(k, d - 1); else out.push(x) });
       const resto = new Map(cb);
-      l.forEach(x => { const k = J(x), nb = resto.get(k) || 0; if (nb > 0) { resto.set(k, nb - 1); return } const nr = novosR.get(k) || 0; if (nr > 0) { novosR.set(k, nr - 1); return } out.push(x) });
+      l.forEach(x => { const k = CMP(x), nb = resto.get(k) || 0; if (nb > 0) { resto.set(k, nb - 1); return } const nr = novosR.get(k) || 0; if (nr > 0) { novosR.set(k, nr - 1); return } out.push(x) });
       return out;
     }
     return l;   // os dois mudaram o mesmo valor: vale o deste aparelho
@@ -80,12 +83,20 @@
   const SYNC = id => "mc_st_" + id;
   const syncT = () => +(localStorage.getItem(SYNC(user.id)) || 0);
   const setSync = t => localStorage.setItem(SYNC(user.id), String(t));
+  /* Lê a linha da conta. Com o relógio do celular atrasado, o app acha que o acesso vencido ainda vale e o servidor
+     recusa (401): renova o acesso e lê de novo, em vez de tratar como falta de internet. */
+  async function lerNuvem(campos) {
+    const ler = () => sb.from(T).select(campos).eq("user_id", user.id).limit(1);
+    let r = await ler();
+    if (r.error && r.status === 401 && user && !(await sb.auth.refreshSession()).error && user) r = await ler();
+    return r;
+  }
   async function cpush() {
     if (!user || !ready) return;
     if (cbusy) { cdirty = true; return }
     cbusy = true;
     try {
-      const r = await sb.from(T).select("t").eq("user_id", user.id).limit(1);
+      const r = await lerNuvem("t");
       if (r.error) throw r.error;
       const nuvemT = r.data && r.data[0] ? +r.data[0].t : 0;
       if (nuvemT > syncT()) { cbusy = false; await cpull(false); return }   // outro aparelho salvou depois: baixa antes
@@ -99,7 +110,7 @@
       // 42501 = a regra do banco recusou: sem plano ativo. Nada se perde: fica no aparelho e vai quando o plano voltar.
       if (error && error.code === "42501") { setSy("plano inativo: salvo só no aparelho"); try { if (planoNivel() > 0 && Date.now() - recusado > 6e5) { recusado = Date.now(); PLANO_ULT = 0; planoConferir(false) } } catch (e) {} }
       else if (error) setSy("erro na nuvem: " + error.message);
-      else { setSync(t); guardarBase(enviado); localStorage.setItem(FLAG(user.id), "1"); if (mudancas === n0) localStorage.removeItem("mc_dirty_" + user.id); try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} setSy("salvo na nuvem ✅") }
+      else { setSync(t); guardarBase(enviado); localStorage.setItem(FLAG(user.id), "1"); if (mudancas === n0 && S._t === t) localStorage.removeItem("mc_dirty_" + user.id); try { localStorage.setItem(KEY, JSON.stringify(S)) } catch (e) {} setSy("salvo na nuvem ✅") }
     } catch (e) { semRede = true; setSy("sem internet: salvo no aparelho") }
     cbusy = false;
     if (cdirty) { cdirty = false; cpush() }
@@ -123,7 +134,7 @@
     const jr = J(remoto), base = podeMesclar && localStorage.getItem("mc_dirty_" + user.id) === "1" ? lerBase() : null;
     let mesclou = false;
     if (base) {
-      try { const m = mesclar3(base, JSON.parse(J(S)), JSON.parse(jr)); m._t = remoto._t; mesclou = J(m) !== jr; S = m }
+      try { const m = mesclar3(base, JSON.parse(J(S)), JSON.parse(jr)); m._t = remoto._t; mesclou = CMP(m) !== CMP(remoto); S = m }
       catch (e) { S = remoto }
     } else S = remoto;
     norm();
@@ -141,8 +152,9 @@
     if (window.NATIVE && !window.NLOADED) { for (let i = 0; i < 30 && !window.NLOADED; i++) await new Promise(r => setTimeout(r, 100)) }
     if (primeira) donoLocal();
     let row = null;
+    baixando++;
     try {
-      const r = await sb.from(T).select("data,t").eq("user_id", user.id).limit(1);
+      const r = await lerNuvem("data,t");
       if (r.error) throw r.error;
       row = (r.data && r.data[0]) || null;
     } catch (e) {
@@ -154,7 +166,7 @@
         return;
       }
       ready = true; draw(1); setTimeout(pedirConsentimento, 300); return;
-    }
+    } finally { baixando-- }
     const jaSincronizou = localStorage.getItem(FLAG(user.id)) === "1" && syncT() > 0;
     if (!row) {
       // conta sem dados na nuvem: se este aparelho já criou o perfil dela (e não conseguiu enviar), envia; senão, cadastro
@@ -642,7 +654,7 @@
   /* tira os dados desta pessoa do aparelho (no "Sair" e quando a conta deixou de existir) */
   async function limparAparelho() {
     try { if (window.avpSair) await avpSair() } catch (x) {}   // avisos do professor com o app fechado: o código deste aparelho deixa de valer
-    try { localStorage.removeItem(KEY); localStorage.removeItem("mc_dono"); localStorage.setItem("mc_blank", "1"); if (user) { localStorage.removeItem(BASE(user.id)); localStorage.removeItem(FILA(user.id)) } } catch (x) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem("mc_dono"); localStorage.setItem("mc_blank", "1"); if (user) { [BASE, FILA, FLAG, SYNC].forEach(k => localStorage.removeItem(k(user.id))); localStorage.removeItem("mc_dirty_" + user.id) } } catch (x) {}
     try { if (window.Capacitor && Capacitor.Plugins.Preferences) await Capacitor.Plugins.Preferences.remove({ key: KEY }) } catch (x) {}
     try { if (window.caches) await caches.delete(FC) } catch (x) {}   // cópias das fotos
   }
@@ -651,6 +663,7 @@
   async function contaSumiu() {
     if (saindo) return; saindo = true;
     clearTimeout(ctimer); ready = false;
+    if (user && localStorage.getItem("mc_dirty_" + user.id) === "1") guardarCopia();   // o que não chegou a subir não se perde
     try { await sb.auth.signOut({ scope: "local" }) } catch (x) {}
     await limparAparelho();
     try { sessionStorage.setItem("mc_aviso", "Esta conta não existe mais. Entre com outra conta ou crie uma nova.") } catch (x) {}
@@ -825,8 +838,9 @@
     if (ev === "PASSWORD_RECOVERY" || (recuperando && u)) { recuperando = false; if (u) user = u; setTimeout(telaNovaSenha, 0) }
     if (u && (!ultimo || ultimo !== u.id)) {
       ultimo = u.id; user = u; ready = false; fechar();
-      // confere no servidor se a conta ainda existe (sem internet, segue normal)
-      sb.auth.getUser().then(r => { const e = r && r.error; if (e && (e.status === 401 || e.status === 403 || e.status === 404 || /not exist|not found/i.test(e.message || ""))) contaSumiu() }).catch(() => {});
+      // confere no servidor se a conta ainda existe (sem internet, segue normal). Só apaga o aparelho quando o servidor diz que o
+      // usuário não existe: acesso vencido ou recusado (relógio atrasado, por exemplo) também é 401/403, e aí o lerNuvem renova.
+      sb.auth.getUser().then(r => { const e = r && r.error; if (e && (e.code === "user_not_found" || /user from sub claim.*not exist/i.test(e.message || ""))) contaSumiu() }).catch(() => {});
       travar();
       setSy("sincronizando…"); cpull(true);
       // mensalidade: plano guardado desta conta na hora e, logo depois, o da Vallen Central (js/plano.js)
@@ -861,7 +875,7 @@
       for (const k of Object.keys(f)) {
         const it = f[k]; let r = null;
         try { r = await sb.rpc(it.n, it.p) } catch (e) { r = null }
-        if (!r || (r.error && !r.error.code)) { semRede = true; break }   // sem internet: fica para depois
+        if (!r || (r.error && (!r.error.code || r.status === 401))) { semRede = true; break }   // sem internet ou acesso vencido: fica para depois
         const g = filaLer(); if (g[k] && g[k].em === it.em) { delete g[k]; filaGravar(g) }   // só tira se não chegou um mais novo
       }
     } finally { filaBusy = false }
