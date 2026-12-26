@@ -104,7 +104,17 @@
       S._t = t;
       const n0 = mudancas;
       const enviado = J(S);
-      const { error } = await sb.from(T).upsert({ user_id: user.id, data: JSON.parse(enviado), t, updated_at: new Date().toISOString() });
+      const linha = { data: JSON.parse(enviado), t, updated_at: new Date().toISOString() };
+      // Grava só se a nuvem ainda estiver na versão conferida acima: outro aparelho pode salvar entre a conferência e a gravação.
+      const g = r.data && r.data[0] ? await sb.from(T).update(linha).eq("user_id", user.id).eq("t", nuvemT).select("t") : await sb.from(T).insert({ user_id: user.id, ...linha });
+      let error = g.error, outro = !!error && error.code === "23505";   // 23505 = outro aparelho acabou de criar a linha
+      if (!error && g.data && !g.data.length) {
+        const a = await lerNuvem("t");
+        if (a.error) throw a.error;
+        outro = (a.data && a.data[0] ? +a.data[0].t : 0) !== nuvemT;
+        if (!outro) error = (await sb.from(T).upsert({ user_id: user.id, ...linha })).error;   // ninguém gravou e mesmo assim o filtro não pegou a linha: envio sem condição
+      }
+      if (outro) { cbusy = false; await cpull(false); return }   // baixa, junta e envia de novo
       semRede = false;
       if (error && error.code === "23503") { cbusy = false; contaSumiu(); return }   // a conta foi excluída no servidor
       // 42501 = a regra do banco recusou: sem plano ativo. Nada se perde: fica no aparelho e vai quando o plano voltar.
@@ -189,7 +199,7 @@
   function donoLocal() {
     const d = localStorage.getItem("mc_dono");
     const meu = d === user.id || (!d && localStorage.getItem(FLAG(user.id)) === "1");
-    if (!meu) { guardarCopia(); S = S0(); norm(); saveLocal(); localStorage.removeItem("mc_dirty_" + user.id); draw(1) }
+    if (!meu) { lembSair().catch(() => {}); guardarCopia(); S = S0(); norm(); saveLocal(); localStorage.removeItem("mc_dirty_" + user.id); draw(1) }
     localStorage.setItem("mc_dono", user.id);
   }
 
@@ -490,7 +500,7 @@
       if (!error) localStorage.setItem(VK, String(Date.now()));
     } catch (e) {}
   }
-  const depoisDeSincronizar = () => { setTimeout(migrarFotos, 1500); setTimeout(pedirConsentimento, 300); setTimeout(registrarAparelho, 3000) };
+  const depoisDeSincronizar = () => { setTimeout(migrarFotos, 1500); setTimeout(pedirConsentimento, 300); setTimeout(registrarAparelho, 3000); setTimeout(() => lembRefazer().catch(() => {}), 2000) };
 
   async function reduzir(f, max, q) {
     try { return await shrink(f, max, q) } catch (e) {}
@@ -589,6 +599,7 @@
     const { error } = await sb.rpc("meucorpo_excluir_conta");
     if (error) throw error;
     saindo = true;
+    try { await lembSair() } catch (x) {}
     try { await sb.auth.signOut({ scope: "local" }) } catch (x) {}
     try { [TRV, SYNC(id), FLAG(id), "mc_dirty_" + id, "mc_copia_anterior", BASE(id), FILA(id)].forEach(k => localStorage.removeItem(k)) } catch (x) {}
     await limparAparelho();
@@ -664,6 +675,7 @@
     if (saindo) return; saindo = true;
     clearTimeout(ctimer); ready = false;
     if (user && localStorage.getItem("mc_dirty_" + user.id) === "1") guardarCopia();   // o que não chegou a subir não se perde
+    try { await lembSair() } catch (x) {}
     try { await sb.auth.signOut({ scope: "local" }) } catch (x) {}
     await limparAparelho();
     try { sessionStorage.setItem("mc_aviso", "Esta conta não existe mais. Entre com outra conta ou crie uma nova.") } catch (x) {}
@@ -672,7 +684,8 @@
   /* Sair: envia o que falta, encerra a sessão e não deixa os dados desta pessoa no aparelho. */
   async function sair() {
     clearTimeout(ctimer); try { await cpush() } catch (x) {} try { await filaEnviar() } catch (x) {}
-    try { await sb.auth.signOut() } catch (x) { try { await sb.auth.signOut({ scope: "local" }) } catch (y) {} }
+    try { await lembSair() } catch (x) {}   // antes de encerrar a sessão: a inscrição das notificações só sai do banco com a conta aberta
+    try { await sb.auth.signOut({ scope: "local" }) } catch (x) {}   // só este aparelho: os outros continuam na conta
     try { localStorage.removeItem(TRV) } catch (x) {}
     await limparAparelho();
     location.reload();
@@ -733,10 +746,16 @@
     const nat = !!window.NATIVE;
     const { data, error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: nat ? VOLTA_SITE : location.origin + location.pathname, skipBrowserRedirect: nat, queryParams: { prompt: "select_account" } } });
     if (error) throw error;
-    if (nat && data && data.url) location.href = data.url;   // o Capacitor abre fora do app, no navegador
+    if (nat && data && data.url) { localStorage.setItem(LOGIN_EM, String(Date.now())); location.href = data.url }   // o Capacitor abre fora do app, no navegador
   }
-  async function voltaDoGoogle(url) {
+  /* O link com.andremeucorpo.app://login pode vir de qualquer lugar (mensagem, site) com o acesso da conta de outra pessoa. Só vale se o login
+     foi começado neste aparelho nos últimos 15 minutos, e uma vez só. abertura = link que abriu o app: o Android o repete ao recarregar. */
+  const LOGIN_EM = "mc_login_em";
+  async function voltaDoGoogle(url, abertura) {
     if (!url || url.indexOf(VOLTA_APP) !== 0) return;
+    const ha = Date.now() - (+localStorage.getItem(LOGIN_EM) || 0);
+    localStorage.removeItem(LOGIN_EM);
+    if (user || !(ha >= 0 && ha < 9e5)) { if (!abertura) msg("Este login não foi começado neste aparelho, ou demorou demais. Toque em Entrar com o Google de novo."); return }
     const u = new URL(url.replace(VOLTA_APP, "https://app/login")), h = new URLSearchParams(u.search.slice(1) + "&" + u.hash.slice(1)), code = h.get("code");
     try {
       if (code) { const r = await sb.auth.exchangeCodeForSession(code); if (r.error) throw r.error }
@@ -746,7 +765,7 @@
   }
   if (window.NATIVE && window.Capacitor && Capacitor.Plugins.App) {
     try { Capacitor.Plugins.App.addListener("appUrlOpen", d => voltaDoGoogle(d && d.url)) } catch (e) {}
-    try { Capacitor.Plugins.App.getLaunchUrl().then(d => voltaDoGoogle(d && d.url)).catch(() => {}) } catch (e) {}
+    try { Capacitor.Plugins.App.getLaunchUrl().then(d => voltaDoGoogle(d && d.url, true)).catch(() => {}) } catch (e) {}
   }
 
   /* ---------- trava com digital, rosto ou Face ID ----------
@@ -835,6 +854,7 @@
 
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session && session.user;
+    if (u) try { localStorage.removeItem(LOGIN_EM) } catch (e) {}
     if (ev === "PASSWORD_RECOVERY" || (recuperando && u)) { recuperando = false; if (u) user = u; setTimeout(telaNovaSenha, 0) }
     if (u && (!ultimo || ultimo !== u.id)) {
       ultimo = u.id; user = u; ready = false; fechar();
