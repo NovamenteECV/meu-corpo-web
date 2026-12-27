@@ -538,7 +538,7 @@
      Dado de saúde é dado sensível (LGPD, art. 11): o app pede consentimento expresso no cadastro e,
      para quem já tinha conta, na primeira abertura. Fica em S.lgpd = { v, em }. Se a política mudar
      de forma importante, suba LGPD_V e todos aceitam de novo. */
-  const LGPD_V = 1;
+  const LGPD_V = 2;   // 2 = política de 26/12/2026 (avaliação física com fotos, ranking, notificações)
   const textoConsentimento = marcado => `<label class="aceite"><input type="checkbox" id="lgpd_ok"${marcado ? " checked" : ""}>
       <span>Li a <a href="#" data-pol="1">política de privacidade</a> e autorizo o Vallen Fitness a guardar e usar os meus dados de saúde (peso, medidas, alimentação, treinos, exames, medicação, fotos e dados do relógio) para as funções do app.</span></label>`;
   function verPolitica() {
@@ -549,13 +549,13 @@
   }
   function pedirConsentimento() {
     if (!user || !ready || !S.p || !S.p.nome || (S.lgpd && S.lgpd.v >= LGPD_V) || document.getElementById("mcl")) return;
-    const el = tela(`<h1>Sua privacidade</h1><p>O Vallen Fitness guarda dados de saúde, que a lei (LGPD) trata como sensíveis. Para continuar, precisamos da sua autorização.</p>
+    const el = tela(`<h1>Sua privacidade</h1><p>${S.lgpd && S.lgpd.v ? "A nossa política de privacidade mudou. Agora ela explica a avaliação física feita pelo profissional (que pode ter fotos), a agenda de aulas, o ranking, as notificações e o prazo das cópias de segurança. Para continuar, precisamos do seu novo aceite." : "O Vallen Fitness guarda dados de saúde, que a lei (LGPD) trata como sensíveis. Para continuar, precisamos da sua autorização."}</p>
       ${textoConsentimento(false)}
       <button class="pri" id="mcac">Aceitar e continuar</button>
       <button class="sec" id="mcna">Não aceito</button><div class="msg"></div>`);
     el.querySelector("#mcac").onclick = () => {
       if (!el.querySelector("#lgpd_ok").checked) { msg("Marque a caixa acima para continuar."); return }
-      S.lgpd = { v: LGPD_V, em: new Date().toISOString() }; sv(); fechar(); draw(1);
+      S.lgpd = Object.assign({}, S.lgpd, { v: LGPD_V, em: new Date().toISOString() }); sv(); fechar(); draw(1);   // mantém a autorização da IA (S.lgpd.ia)
     };
     el.querySelector("#mcna").onclick = () => {
       tela(`<h1>Sem autorização</h1><p>Sem a sua autorização o app não pode guardar os seus dados. Você pode sair agora e decidir depois, ou excluir a conta e tudo o que está nela.</p>
@@ -658,7 +658,7 @@
   /* ---------- conta na tela "Nuvem e backup" ---------- */
   const bk0 = bkV;
   bkV = function () {
-    const conta = user ? `<div class="c mcacc"><div><small>Conectado como</small><br><b>${esc(user.email || "")}</b></div><button id="mcout">Sair</button></div>` : "";
+    const conta = user ? `<div class="c mcacc"><div><small>Conectado como</small><br><b>${esc(user.email || "")}</b></div><div class="r"><button id="mcout">Sair</button><button id="mcoutt">Sair de todos</button></div></div>` : "";
     const priv = user ? `<div class="c"><b>Privacidade</b><p class="m" style="margin:6px 0 10px">${S.lgpd && S.lgpd.em ? `Você autorizou o uso dos seus dados em ${fdata(S.lgpd.em)}.` : "Seus dados de saúde são só seus."} Você pode baixá-los em Exportar, acima, e excluir a conta quando quiser.</p><div class="r"><button id="mcpolb">Política de privacidade</button><button id="mcdel" style="color:#b91c1c">Excluir minha conta</button></div></div>` : "";
     return conta + bk0() + priv;
   };
@@ -682,16 +682,23 @@
     location.reload();
   }
   /* Sair: envia o que falta, encerra a sessão e não deixa os dados desta pessoa no aparelho. */
-  async function sair() {
+  async function sair(todos) {
     clearTimeout(ctimer); try { await cpush() } catch (x) {} try { await filaEnviar() } catch (x) {}
     try { await lembSair() } catch (x) {}   // antes de encerrar a sessão: a inscrição das notificações só sai do banco com a conta aberta
-    try { await sb.auth.signOut({ scope: "local" }) } catch (x) {}   // só este aparelho: os outros continuam na conta
+    if (todos) {
+      // os outros param de receber notificações desta conta e perdem o acesso (em até 1 hora, quando o acesso deles vence)
+      let erro = null;
+      try { await sb.from("meucorpo_push").delete().eq("user_id", user.id) } catch (x) {}
+      try { erro = (await sb.auth.signOut({ scope: "global" })).error } catch (x) { erro = x }
+      if (erro) { toast("Não consegui sair dos outros aparelhos. Confira a internet e tente de novo."); try { lembRefazer() } catch (x) {} draw(1); return }
+    } else try { await sb.auth.signOut({ scope: "local" }) } catch (x) {}   // só este aparelho: os outros continuam na conta
     try { localStorage.removeItem(TRV) } catch (x) {}
     await limparAparelho();
     location.reload();
   }
   document.addEventListener("click", e => {
     if (e.target && e.target.id === "mcout") { e.target.disabled = true; e.target.textContent = "Saindo…"; sair() }
+    if (e.target && e.target.id === "mcoutt") ask("Sair da conta em todos os aparelhos? Você vai precisar entrar de novo em cada um. Nos outros, pode levar até 1 hora.", "Sair de todos", () => sair(true));
     if (e.target && e.target.id === "mcdel") telaExcluir(false);
     if (e.target && e.target.id === "mcpolb") verPolitica();
     const pol = e.target && e.target.closest && e.target.closest("[data-pol]");
